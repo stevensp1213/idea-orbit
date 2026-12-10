@@ -27,6 +27,7 @@ html,
 body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background-color: var(--bg-deep);
   color: var(--text-primary);
@@ -55,13 +56,15 @@ body {
    ========================================================= */
 .start-screen {
   position: relative;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 28px 20px 44px;
+  padding: 28px 20px calc(44px + env(safe-area-inset-bottom));
   background: radial-gradient(circle at 30% 20%, #151e42 0%, #070b1a 55%, #040610 100%);
 }
 
@@ -450,8 +453,10 @@ body {
    ========================================================= */
 .app-shell {
   display: flex;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   overflow: hidden;
   background: #040713;
 }
@@ -460,6 +465,7 @@ body {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   overflow: hidden;
   user-select: none;
@@ -833,9 +839,9 @@ body {
 
 .stage-hud-bottom {
   position: absolute;
-  bottom: 16px;
-  left: 20px;
-  right: 20px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  left: 16px;
+  right: 16px;
   z-index: 20;
   display: flex;
   align-items: flex-end;
@@ -1139,15 +1145,23 @@ select option {
   width: 432px;
   flex-shrink: 0;
   height: 100%;
+  min-height: 0;
   background: var(--panel-bg);
   border-left: 1px solid var(--card-border);
   backdrop-filter: blur(18px);
   display: flex;
   flex-direction: column;
   gap: 11px;
-  padding: 14px 16px 12px;
+  padding: 14px 16px calc(22px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   z-index: 30;
+}
+
+.control-panel > .panel-section,
+.control-panel > .panel-footer {
+  flex-shrink: 0;
 }
 
 .control-panel::-webkit-scrollbar {
@@ -1902,6 +1916,20 @@ select option {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-height: clamp(190px, 34dvh, 380px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+
+.sliders-stack::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sliders-stack::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 999px;
 }
 
 .slider-card {
@@ -2068,7 +2096,7 @@ select option {
 
 .projector-controls-cluster {
   position: absolute;
-  bottom: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
   right: 22px;
   display: inline-flex;
   align-items: center;
@@ -2271,8 +2299,9 @@ body.is-projector-mode .stage-hud-bottom {
 }
 
 body.is-projector-mode .stage-pane {
-  width: 100vw !important;
+  width: 100% !important;
   height: 100vh !important;
+  height: 100dvh !important;
 }
 
 .setting-version-row {
@@ -2502,6 +2531,7 @@ body.is-projector-mode .stage-pane {
   max-width: 680px;
   height: auto;
   max-height: 86vh;
+  max-height: 86dvh;
 }
 
 .io-modal-body {
@@ -2619,6 +2649,7 @@ body.is-projector-mode .stage-pane {
   width: 100%;
   max-width: 980px;
   max-height: 86vh;
+  max-height: 86dvh;
   border-radius: 16px;
   background: #0b1124;
   border: 1px solid rgba(165, 154, 202, 0.42);
@@ -2753,6 +2784,18 @@ body.is-projector-mode .stage-pane {
   color: #fde68a;
 }
 
+@media (max-width: 1180px) and (min-width: 981px) {
+  .control-panel {
+    width: 376px;
+  }
+
+  .stage-hud-bottom {
+    left: 12px;
+    right: 12px;
+    gap: 6px;
+  }
+}
+
 @media (max-width: 980px) {
   .modes-grid,
   .sources-grid {
@@ -2761,23 +2804,35 @@ body.is-projector-mode .stage-pane {
 
   .app-shell {
     flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
   }
 
   .stage-pane {
-    height: 52vh;
+    flex: 1 1 52dvh;
+    height: 52dvh;
+    min-height: 240px;
   }
 
   .control-panel {
+    flex: 1 1 48dvh;
     width: 100%;
-    height: 48vh;
+    height: 48dvh;
+    min-height: 0;
     border-left: none;
     border-top: 1px solid var(--card-border);
+    padding: 12px 14px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .sliders-stack {
+    max-height: clamp(160px, 28dvh, 280px);
   }
 
   .stage-hud-bottom {
     left: 10px;
     right: 10px;
-    bottom: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
     gap: 6px;
   }
 

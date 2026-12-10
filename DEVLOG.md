@@ -4,6 +4,18 @@
 
 ---
 
+## [v0.11.1] — 2026-12-11（Phase 1 緊急修復：iPad／行動裝置 100dvh 動態視窗與獨立捲動修正）
+
+### 修正項目
+- **改用 `100dvh` ＋ `viewport-fit=cover` 解決 iPad 底部裁切**：
+  - `frontend/index.html` 加入 `viewport-fit=cover`，並將 `frontend/css/style.css` 中 `.start-screen`、`.app-shell`、`body.is-projector-mode .stage-pane` 與響應式規則全面由寫死 `100vh` 升級為 **`100dvh`**（保留 `100vh` 兼容後備）及 `min-height: 0`。
+  - `.stage-hud-bottom` 與 `.projector-controls-cluster` 底部加上 `env(safe-area-inset-bottom)` 安全邊距，確保左側 3D 畫布底部控制列在 iPad Safari 網址列與 Home 指示條之間完整顯示。
+- **右側欄與 `#orbit-sliders` 獨立垂直捲動修復**：
+  - 為 `.control-panel` 補上 `min-height: 0`、`-webkit-overflow-scrolling: touch`、`overscroll-behavior: contain` 及直屬子區塊 `.panel-section, .panel-footer { flex-shrink: 0; }`，防止 Safari Flexbox 擠壓截斷。
+  - 為「種類軌道」內的 `.sliders-stack`（`#orbit-sliders`）加上獨立垂直捲動容器（`max-height: clamp(190px, 34dvh, 380px); overflow-y: auto`），並針對平板橫向（`981px–1180px`）適度收窄右側欄至 `376px`，確保所有軌道滑桿與底部工具皆可完整滑動操作。
+
+---
+
 ## [v0.11.0] — 2026-12-10（Google Sheet 分頁次序修正、8 維度詞庫、開始首頁音樂控制與中英雙語日誌）
 
 ### 修正與新增項目

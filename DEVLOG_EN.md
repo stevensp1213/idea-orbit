@@ -1,6 +1,18 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.11.0` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.11.1` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.11.1] — 2026-12-11 (Phase 1 Hotfix: iPad / Mobile `100dvh` Viewport & Independent Orbit Scroll)
+
+### Fixes
+- **Dynamic Viewport (`100dvh`) & Safe-Area Bottom Margins**:
+  - Added `viewport-fit=cover` in `frontend/index.html` and replaced rigid `100vh` layout heights in `frontend/css/style.css` (`.start-screen`, `.app-shell`, `.stage-pane`, projector overlay, and tablet/mobile media queries) with `100dvh` plus `min-height: 0`.
+  - Added `env(safe-area-inset-bottom)` padding/offsets to `.stage-hud-bottom`, `.projector-controls-cluster`, `.start-screen`, and `.control-panel` so bottom controls stay cleanly inside iPad Safari's visible viewport.
+- **Independent Vertical Scrolling for Control Panel & `#orbit-sliders`**:
+  - Added `min-height: 0`, `-webkit-overflow-scrolling: touch`, `overscroll-behavior: contain`, and `.panel-section, .panel-footer { flex-shrink: 0; }` on `.control-panel` to prevent Safari flex collapse/clipping.
+  - Made `.sliders-stack` (`#orbit-sliders`) an independent vertical scroll container (`max-height: clamp(190px, 34dvh, 380px); overflow-y: auto;`) and tuned the `981px–1180px` tablet landscape sidebar width to `376px`.
 
 ---
 
