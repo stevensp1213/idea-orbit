@@ -47,6 +47,7 @@ const CAMERA_TARGET_FREE = new THREE.Vector3(0, 0, 0);
 const STORAGE_SAVED_KEY = 'idea-orbit-v6-saved';
 const STORAGE_AI_KEY = 'idea-orbit-byok-key';
 const STORAGE_AI_ENABLED_KEY = 'idea-orbit-ai-enabled';
+const STORAGE_SHOW_LEGEND_KEY = 'idea-orbit-show-legend-v1';
 const ACTIVE_TILT_PRESETS = [0, 24, -24, 44, -44, 14, -14, 34];
 
 // =============================
@@ -83,8 +84,21 @@ const btnClearCore = document.getElementById('btn-clear-core');
 
 const btnToggleSettings = document.getElementById('btn-toggle-settings');
 const settingsDrawer = document.getElementById('settings-drawer');
+const dockWrapTopic = document.getElementById('dock-wrap-topic');
+const btnDockTopic = document.getElementById('btn-dock-topic');
+const dockPanelTopic = document.getElementById('dock-panel-topic');
+const dockWrapOrbits = document.getElementById('dock-wrap-orbits');
+const btnDockOrbits = document.getElementById('btn-dock-orbits');
+const dockPanelOrbits = document.getElementById('dock-panel-orbits');
+const dockWrapCombos = document.getElementById('dock-wrap-combos');
+const btnDockCombos = document.getElementById('btn-dock-combos');
+const floatingCombosCard = document.getElementById('floating-combos-card');
+const btnCloseCombosPanel = document.getElementById('btn-close-combos-panel');
+const dockWrapSettings = document.getElementById('dock-wrap-settings');
+const btnDockSpin = document.getElementById('btn-dock-spin');
 const toggleNipponCardBtn = document.getElementById('toggle-nippon-card');
 const toggleCatPrefixBtn = document.getElementById('toggle-cat-prefix');
+const toggleRingLegendBtn = document.getElementById('toggle-ring-legend');
 const btnQuickPrefix = document.getElementById('btn-quick-prefix');
 
 const tabLiveBtn = document.getElementById('tab-live');
@@ -217,6 +231,13 @@ const state = {
   draggedRingId: null,
   nipponCardEnabled: true,
   showCategoryPrefix: true,
+  showRingLegend: (() => {
+    try {
+      return localStorage.getItem(STORAGE_SHOW_LEGEND_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  })(),
   rings: [],
   alignedSignature: '',
   savedCombos: [],
@@ -2627,6 +2648,7 @@ function applySystemUiLanguage(lang) {
   btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
   toggleNipponCardBtn.textContent = state.nipponCardEnabled ? t('onLabel') : t('offLabel');
   toggleCatPrefixBtn.textContent = state.showCategoryPrefix ? t('onLabel') : t('offLabel');
+  if (toggleRingLegendBtn) toggleRingLegendBtn.textContent = state.showRingLegend ? t('onLabel') : t('offLabel');
   if (toggleAiEnabled) toggleAiEnabled.textContent = state.aiEnabled ? t('onLabel') : t('offLabel');
   if (toggleProjCallout) toggleProjCallout.textContent = state.projShowCallout ? t('onLabel') : t('offLabel');
   if (toggleProjCompact) toggleProjCompact.textContent = state.projCompact ? t('onLabel') : t('offLabel');
@@ -2672,7 +2694,10 @@ function enterWorkspace(wordBank, restoredSession = null) {
   setBgMode(state.bgMode);
   setNipponCardEnabled(state.nipponCardEnabled);
   setShowCategoryPrefix(state.showCategoryPrefix);
+  applyRingLegendVisibility(state.showRingLegend);
   setStructureMode(state.structureMode, true);
+  closeAllDockPopovers();
+  setCombosCardVisible(window.innerWidth >= 1024);
 
   // 關鍵：切換至可見後立刻重算畫布長寬，避免 WebGL Canvas 停在 0x0
   requestAnimationFrame(() => {
@@ -3092,8 +3117,12 @@ if (toggleProjCompact) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && state.projectorMode) {
-    exitProjectorMode(true);
+  if (e.key === 'Escape') {
+    if (state.projectorMode) {
+      exitProjectorMode(true);
+    } else {
+      closeAllDockPopovers();
+    }
   }
 });
 
@@ -3180,6 +3209,18 @@ document.addEventListener('click', (e) => {
     btnProjectorSettings.classList.remove('is-open');
     btnProjectorSettings.setAttribute('aria-expanded', 'false');
   }
+  if (!e.target.closest('.hud-top-dock')) {
+    closeAllDockPopovers();
+  }
+  if (
+    window.innerWidth < 1024 &&
+    floatingCombosCard &&
+    !floatingCombosCard.classList.contains('is-hidden') &&
+    !e.target.closest('#floating-combos-card') &&
+    !e.target.closest('#dock-wrap-combos')
+  ) {
+    setCombosCardVisible(false);
+  }
 });
 
 freeLinkButtons.forEach((btn) => {
@@ -3190,11 +3231,125 @@ freeLinkButtons.forEach((btn) => {
   });
 });
 
-btnToggleSettings.addEventListener('click', () => {
-  const isOpen = settingsDrawer.classList.toggle('is-hidden') === false;
-  btnToggleSettings.classList.toggle('is-open', isOpen);
-  btnToggleSettings.setAttribute('aria-expanded', String(isOpen));
+// Top Icon Dock controller (hover preview on pointer devices + click pin/toggle on all screens)
+const DOCK_POPOVERS = {
+  topic: { wrap: dockWrapTopic, btn: btnDockTopic, panel: dockPanelTopic },
+  orbits: { wrap: dockWrapOrbits, btn: btnDockOrbits, panel: dockPanelOrbits },
+  settings: { wrap: dockWrapSettings, btn: btnToggleSettings, panel: settingsDrawer },
+};
+let pinnedDockKey = null;
+let dockCloseTimer = null;
+const supportsHoverPointer =
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+function closeAllDockPopovers(exceptKey = null) {
+  if (dockCloseTimer) {
+    clearTimeout(dockCloseTimer);
+    dockCloseTimer = null;
+  }
+  Object.entries(DOCK_POPOVERS).forEach(([key, entry]) => {
+    if (key === exceptKey) return;
+    entry.panel?.classList.add('is-hidden');
+    entry.btn?.classList.remove('is-open');
+    entry.btn?.setAttribute('aria-expanded', 'false');
+  });
+  if (!exceptKey) pinnedDockKey = null;
+  else if (pinnedDockKey && pinnedDockKey !== exceptKey) pinnedDockKey = null;
+}
+
+function openDockPopover(key, pin = false) {
+  const entry = DOCK_POPOVERS[key];
+  if (!entry || !entry.panel || !entry.btn) return;
+  if (dockCloseTimer) {
+    clearTimeout(dockCloseTimer);
+    dockCloseTimer = null;
+  }
+  closeAllDockPopovers(key);
+  entry.panel.classList.remove('is-hidden');
+  entry.btn.classList.add('is-open');
+  entry.btn.setAttribute('aria-expanded', 'true');
+  if (pin) pinnedDockKey = key;
+}
+
+Object.entries(DOCK_POPOVERS).forEach(([key, entry]) => {
+  if (!entry.btn || !entry.panel || !entry.wrap) return;
+  entry.btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isCurrentlyOpen = !entry.panel.classList.contains('is-hidden');
+    if (isCurrentlyOpen && pinnedDockKey === key) {
+      closeAllDockPopovers();
+    } else {
+      openDockPopover(key, true);
+    }
+  });
+  if (supportsHoverPointer) {
+    entry.wrap.addEventListener('mouseenter', () => {
+      if (dockCloseTimer) {
+        clearTimeout(dockCloseTimer);
+        dockCloseTimer = null;
+      }
+      if (!pinnedDockKey || pinnedDockKey === key) {
+        openDockPopover(key, pinnedDockKey === key);
+      }
+    });
+    entry.wrap.addEventListener('mouseleave', () => {
+      if (pinnedDockKey === key) return;
+      dockCloseTimer = setTimeout(() => {
+        const activeEl = document.activeElement;
+        if (activeEl && entry.panel.contains(activeEl)) return;
+        entry.panel.classList.add('is-hidden');
+        entry.btn.classList.remove('is-open');
+        entry.btn.setAttribute('aria-expanded', 'false');
+      }, 240);
+    });
+  }
 });
+
+function setCombosCardVisible(visible) {
+  if (!floatingCombosCard) return;
+  floatingCombosCard.classList.toggle('is-hidden', !visible);
+  if (btnDockCombos) {
+    btnDockCombos.classList.toggle('is-active', visible);
+    btnDockCombos.setAttribute('aria-expanded', String(visible));
+  }
+}
+
+if (btnDockCombos) {
+  btnDockCombos.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const currentlyHidden = floatingCombosCard?.classList.contains('is-hidden');
+    if (currentlyHidden && window.innerWidth < 1024) {
+      closeAllDockPopovers();
+    }
+    setCombosCardVisible(Boolean(currentlyHidden));
+  });
+}
+
+if (btnCloseCombosPanel) {
+  btnCloseCombosPanel.addEventListener('click', () => setCombosCardVisible(false));
+}
+
+function applyRingLegendVisibility(show) {
+  state.showRingLegend = Boolean(show);
+  try {
+    localStorage.setItem(STORAGE_SHOW_LEGEND_KEY, state.showRingLegend ? '1' : '0');
+  } catch {
+    // ignore storage errors
+  }
+  if (ringLegendEl) {
+    ringLegendEl.classList.toggle('is-hidden', !state.showRingLegend);
+  }
+  if (toggleRingLegendBtn) {
+    toggleRingLegendBtn.classList.toggle('is-on', state.showRingLegend);
+    toggleRingLegendBtn.textContent = state.showRingLegend ? t('onLabel') : t('offLabel');
+    toggleRingLegendBtn.setAttribute('aria-pressed', String(state.showRingLegend));
+  }
+}
+
+if (toggleRingLegendBtn) {
+  toggleRingLegendBtn.addEventListener('click', () => applyRingLegendVisibility(!state.showRingLegend));
+}
 
 function setNipponCardEnabled(enabled) {
   state.nipponCardEnabled = enabled;
@@ -3250,6 +3405,7 @@ if (limitSelect) {
 
 btnShuffleOrder.addEventListener('click', shuffleUnlockedRingOrder);
 btnSpin.addEventListener('click', handleSpinAction);
+if (btnDockSpin) btnDockSpin.addEventListener('click', handleSpinAction);
 btnExportMd.addEventListener('click', exportNotesToMarkdown);
 btnResetView.addEventListener('click', transitionToDefaultView);
 

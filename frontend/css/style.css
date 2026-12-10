@@ -452,6 +452,8 @@ body {
    WORKSPACE LAYOUT
    ========================================================= */
 .app-shell {
+  position: fixed;
+  inset: 0;
   display: flex;
   width: 100%;
   height: 100vh;
@@ -464,6 +466,7 @@ body {
 .stage-pane {
   position: relative;
   flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   min-height: 0;
   height: 100%;
@@ -497,6 +500,7 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
   cursor: grab;
 }
 
@@ -684,30 +688,203 @@ body {
   border-style: dashed;
 }
 
-/* Stage HUD Overlays */
+/* Stage HUD Overlays (Spatial Floating HUD v0.12) */
 .stage-hud-top {
   position: absolute;
-  top: 16px;
-  left: 20px;
-  right: 20px;
-  z-index: 20;
+  top: calc(12px + env(safe-area-inset-top));
+  left: 14px;
+  right: 14px;
+  z-index: 35;
   pointer-events: none;
 }
 
 .hud-top-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 6px;
+}
+
+.hud-top-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
 }
 
 .hud-left-group {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.hud-stage-meta {
+  padding-left: 2px;
+}
+
+.hud-top-dock {
+  display: inline-flex;
+  align-items: center;
   gap: 7px;
   pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.dock-item-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.dock-icon-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(11, 17, 36, 0.84);
+  color: #e2e8f0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.dock-icon-btn.dock-icon-only {
+  width: 38px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.dock-icon-btn:hover,
+.dock-icon-btn.is-active,
+.dock-icon-btn.is-open {
+  border-color: #a59aca;
+  background: rgba(99, 102, 241, 0.26);
+  color: #ffffff;
+}
+
+.dock-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dock-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 48;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(9, 14, 30, 0.94);
+  border: 1px solid rgba(165, 154, 202, 0.38);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100dvh - 140px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.dock-popover::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dock-popover::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.dock-popover-topic {
+  width: 396px;
+  max-width: calc(100vw - 24px);
+}
+
+.dock-popover-orbits {
+  width: 416px;
+  max-width: calc(100vw - 24px);
+}
+
+.dock-popover-settings {
+  width: 344px;
+  max-width: calc(100vw - 24px);
+}
+
+.floating-combos-card {
+  position: absolute;
+  top: calc(68px + env(safe-area-inset-top));
+  right: 14px;
+  width: 356px;
+  max-height: calc(100dvh - 175px);
+  z-index: 28;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: rgba(9, 14, 30, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  pointer-events: auto;
+}
+
+.floating-combos-card .floating-combos-head {
+  flex-shrink: 0;
+}
+
+.floating-combos-card .idea-cards-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  padding-right: 3px;
+}
+
+.floating-combos-card .idea-cards-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.floating-combos-card .idea-cards-list::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.26);
+  border-radius: 999px;
+}
+
+.close-hud-btn {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.8);
+  color: #94a3b8;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-hud-btn:hover {
+  color: #ffffff;
+  border-color: #a59aca;
 }
 
 .home-hud-btn {
@@ -839,32 +1016,53 @@ body {
 
 .stage-hud-bottom {
   position: absolute;
-  bottom: calc(14px + env(safe-area-inset-bottom));
-  left: 16px;
-  right: 16px;
-  z-index: 20;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  pointer-events: none;
-  flex-wrap: wrap;
-}
-
-.hud-bottom-right-col {
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 12px;
+  right: 12px;
+  z-index: 32;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 6px;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+}
+
+.bottom-unified-dock {
   pointer-events: auto;
-  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  max-width: 100%;
+  border-radius: 16px;
+  background: rgba(9, 14, 30, 0.84);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  touch-action: manipulation;
+}
+
+.dock-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(148, 163, 184, 0.22);
+  flex-shrink: 0;
+}
+
+.dock-spin-pill {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
 }
 
 .ring-legend {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
   background: rgba(10, 16, 34, 0.78);
   border: 1px solid var(--card-border);
@@ -872,6 +1070,7 @@ body {
   font-size: 11px;
   color: #cbd5e1;
   flex-wrap: wrap;
+  max-width: 100%;
   pointer-events: auto;
 }
 
@@ -1291,6 +1490,13 @@ select option {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.dock-popover.settings-drawer {
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(9, 14, 30, 0.94);
+  border-color: rgba(165, 154, 202, 0.38);
 }
 
 .setting-row {
@@ -2293,6 +2499,7 @@ select option {
 }
 
 body.is-projector-mode .control-panel,
+body.is-projector-mode .floating-combos-card,
 body.is-projector-mode .stage-hud-top,
 body.is-projector-mode .stage-hud-bottom {
   display: none !important;
@@ -2784,56 +2991,95 @@ body.is-projector-mode .stage-pane {
   color: #fde68a;
 }
 
-@media (max-width: 1180px) and (min-width: 981px) {
-  .control-panel {
-    width: 376px;
-  }
-
-  .stage-hud-bottom {
-    left: 12px;
-    right: 12px;
-    gap: 6px;
-  }
-}
-
-@media (max-width: 980px) {
+@media (max-width: 1023px) {
   .modes-grid,
   .sources-grid {
     grid-template-columns: 1fr;
   }
 
-  .app-shell {
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 0;
+  .floating-combos-card {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: calc(100dvh - 165px);
+    z-index: 44;
+    background: rgba(9, 14, 30, 0.94);
   }
 
-  .stage-pane {
-    flex: 1 1 52dvh;
-    height: 52dvh;
-    min-height: 240px;
-  }
-
-  .control-panel {
-    flex: 1 1 48dvh;
-    width: 100%;
-    height: 48dvh;
-    min-height: 0;
-    border-left: none;
-    border-top: 1px solid var(--card-border);
-    padding: 12px 14px calc(22px + env(safe-area-inset-bottom));
+  .dock-popover {
+    position: fixed;
+    top: calc(64px + env(safe-area-inset-top));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 165px);
   }
 
   .sliders-stack {
-    max-height: clamp(160px, 28dvh, 280px);
+    max-height: clamp(160px, 32dvh, 290px);
   }
 
-  .stage-hud-bottom {
-    left: 10px;
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
+  .ring-legend {
+    font-size: 10px;
+    gap: 7px;
+    padding: 4px 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hud-left-group {
+    flex-wrap: nowrap;
     gap: 6px;
+  }
+
+  .nippon-swatch-pill {
+    padding: 4px 9px;
+    gap: 6px;
+  }
+
+  .swatch-meta {
+    display: none;
+  }
+
+  .dock-icon-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+  }
+
+  .dock-btn-label {
+    display: none;
+  }
+
+  .hud-stage-meta {
+    display: none;
+  }
+
+  .floating-combos-card,
+  .dock-popover {
+    top: calc(60px + env(safe-area-inset-top));
+    max-height: calc(100dvh - 228px);
+  }
+
+  .dock-divider {
+    display: none;
+  }
+
+  .bottom-unified-dock {
+    padding: 6px;
+    gap: 5px;
+    border-radius: 14px;
+  }
+
+  .struct-mode-btn,
+  .ghost-btn,
+  .dock-spin-pill {
+    min-height: 34px;
+    font-size: 11px;
+    padding: 4px 8px;
   }
 
   .ring-legend {

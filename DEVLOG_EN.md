@@ -1,6 +1,24 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.11.1` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.12.0` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.12.0] — 2026-12-11 (Phase 2 Responsive Spatial Floating HUD: Top Icon Dock, Floating Combos & Unified Bottom Dock)
+
+### Architecture & New Features
+- **Full-Bleed 3D Canvas & Spatial Floating HUD (Side Panel Removed)**:
+  - Removed the fixed right sidebar so the 3D WebGL stage spans 100% of `.app-shell` (`position: fixed; inset: 0; height: 100dvh;`) across Desktop, iPad, and Mobile, eliminating bottom viewport clipping.
+- **Top Icon Dock (`✎ Topic`, `◎ Orbits`, `✦ Combos`, `⚙ Settings`)**:
+  - Grouped Topic editing/saving, Category Orbits & Sheet/I/O tools, and Settings into sleek frosted-glass icon triggers in the top bar.
+  - Supports **hover-to-peek** (on pointer devices) + **click-to-pin** on desktop, and responsive full-width scrollable glass overlays (`max-height: calc(100dvh - 165px)`) on iPad and phones.
+- **Floating Translucent Live Combos HUD**:
+  - Desktop (`>= 1024px`) displays a semi-transparent floating HUD card (`#floating-combos-card`) docked on the right (toggleable via `✦ Combos` or `✕`), while tablets/phones (`< 1024px`) start collapsed to prioritize the 3D scene until tapped.
+- **Centered Unified Bottom Dock & Toggleable `#ring-legend`**:
+  - Consolidated `✦ Spin`, all 4 view modes, Backdrop menu, BGM menu, and Reset View into `#stage-bottom-dock` with responsive mobile wrapping and `>= 34–40px` touch targets.
+  - Added **Bottom Ring Legend** (`#toggle-ring-legend`) in `⚙` Settings (persisted to `localStorage`) so `#ring-legend` can be toggled on or off anytime.
+- **Touch Gesture Isolation**:
+  - Restricted `touch-action: none` to `#orbit-canvas` while applying `touch-action: pan-y` and `overscroll-behavior: contain` inside scrollable HUD cards and dock popovers.
 
 ---
 
