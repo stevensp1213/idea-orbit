@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+ENV/
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Node.js / Frontend tooling (if added locally)
+node_modules/
+dist/
+.npm/
+.eslintcache
+
+# macOS & OS files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+
+# Editors & Logs
+.vscode/
+.idea/
+*.swp
+*.swo
+*.log

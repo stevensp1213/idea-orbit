@@ -1,0 +1,145 @@
+# Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
+
+This English changelog tracks every release from `v0.1.0` through `v0.11.0` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.11.0] — 2026-12-10 (Google Sheet Ordering Fix, 8-Ring Word Bank, Start Hub BGM & Bilingual Docs)
+
+### Fixes & New Features
+- **Google Sheet Sheet-Order Fix & Guide Guard**:
+  - Updated `backend/xlsx_service.py` so **data category sheets (Sheets `1..N`) are exported FIRST**, while `_Languages` and `_Guide_使用說明` move to the end. Pasting a shared Google Sheet link without `#gid=` now loads actual vocabulary data instead of the instruction tab.
+  - Added guide-header detection inside `parse_csv_bytes()` and fallback `&sheet=` retry URLs in `frontend/js/dataLoader.js`.
+- **Honest Two-Format Export/Templates & Start Hub BGM Control**:
+  - Replaced redundant third format buttons with **`Excel / Numbers (.xlsx)`** and **`Google Sheet / CSV (.csv)`** in both the Start Hub and the `⇄ Import / Export` modal.
+  - Added **`🎵 Music`** popover + volume slider in the Start Hub (`#btn-start-bgm-menu` / `#start-bgm-popover` / `#start-bgm-volume`), synced bi-directionally with workspace audio.
+- **8-Dimension Galaxy (2–8 Rings), Combo Limit Select (1–6) & "Save As"**:
+  - Expanded `frontend/data/words.json` from 5 rings to **8 creative dimensions** (first 5 enabled by default, adding `Lighting`, `Composition`, and `Era` toggleable up to `8 / 8 Rings`).
+  - Replaced the `3 / 5` combo cap toggle with a **`1–6`** `<select id="limit-select">` dropdown, and added a **`Save As`** (`#btn-save-project-as`) button alongside overwriting `💾 Save`.
+- **Category Language Alignment, Inline 3D Topic Editing & UI Polish**:
+  - Moved `#word-lang-switcher` (`ZH / JP / EN`) from Section 1 (Topic) down into Section 3 (Category Orbits), leaving only the borderless enlarged `⚙` button at top-right; fixed `#category-group-tabs` and category toggles to follow the active word-bank language (`state.activeLangs`).
+  - Enabled direct click-to-edit on the center 3D **`TOPIC`** label (`.core-inline-input`) synchronized live with `#core-title-input`.
+  - Replaced the `#btn-go-home` text glyph with a crisp `20×20px` SVG Home icon; unified button gradients between `⇄ Shuffle Order` and `🎲 Spin`; standardized **`Category Prefix`** labels across Settings & Toolbar; fixed `#0d1428` dark input styling in `#csv-url-input`, `#ai-new-category-input`, `#ai-prompt-input`, and checkboxes; enlarged Projector Mode `⚙` gear button and added Background + BGM selectors inside `#projector-settings-popover`.
+- **Bilingual Changelog**:
+  - Created complete English **`DEVLOG_EN.md`** (`v0.1.0`–`v0.11.0`) and daily summary **`TODAY_DEVLOG_2026-12-10.md`**.
+
+---
+
+## [v0.10.0] — 2026-12-10 (Google Sheet Auto-Conversion, Streamlined I/O Modal & Projector Settings)
+
+### Fixes & New Features
+- **Google Sheet Link Auto-Conversion & Client CORS Fallback**:
+  - Added `normalize_google_sheet_candidates()` in `backend/xlsx_service.py` to convert shared `/edit?...` and `/pubhtml` links into `export?format=xlsx`, `gviz/tq?tqx=out:csv`, and `export?format=csv` candidates, with clear permission error feedback if Google returns a login gate.
+  - Added same-origin/CORS fallback parsing in `dataLoader.js` and UTF-8 BOM `.csv` template/export endpoints (`/api/wordbank/template.csv`, `/api/wordbank/export.csv`).
+- **Streamlined Right Sidebar (I/O Modal & Settings-Hosted AI)**:
+  - Compacted the bottom sidebar row to `Word Source + 📊 Sheet View + ⇄ Import / Export`, opening a dark glassmorphic I/O modal for Creative Purpose, Prompt Copy, Note Export, Word Bank Export/Templates, and External Imports.
+  - Moved BYOK Gemini AI generation into the top-right `⚙` Settings drawer (default OFF to prevent accidental token usage) with persistent `💾 Save Key` storage.
+- **Category Language Sync, Project Overwrite & Visual Refinements**:
+  - Updated `getLocalizedRingLabel()` to react to active word-bank languages (`state.activeLangs`) across toggles, orbit sliders, and cards.
+  - Localized Nippon Color badge labels by UI language and simplified cards by removing redundant project-title badges; made `saveNamedProject()` overwrite matching project names cleanly.
+  - Enlarged `思緒星軌 · Idea Orbit` Start Hub title, centered `DEV-04 · IDEA ORBIT` footer badge, unified icons across all 4 view mode buttons, fixed `<select>` dark styling and responsive `<= 980px` toolbar visibility, illuminated Pause at `0.0x` drift speed, and added Projector Mode `⚙` popover.
+
+---
+
+## [v0.9.0] — 2026-12-10 (Looped Acoustic BGM, Single-Line Projector Callouts & Project Library)
+
+### Fixes & New Features
+- **High-Quality Looping Acoustic Study BGM (Replacing Old Synth Tones)**:
+  - Deployed two 32-second seamlessly looped AAC `.m4a` tracks under `frontend/audio/` (`night_library_piano.m4a` at 60 BPM and `twilight_study.m4a` at 64 BPM) driven by cross-fading `<audio>` channels in `frontend/js/bgmEngine.js`, plus `.m4a` (`audio/mp4`) MIME serving in `run_local.py`.
+- **Single-Callout Projector Mode & Unified 4-Mode Switcher**:
+  - Consolidated `⛶ Projector` into the 4-mode bottom switcher (`3D Orbits / Flat Disc / Free Drift / Projector`) and restored Start Hub Mode 02 as a future-concept placeholder.
+  - Redesigned `renderProjectorCallouts()` to draw a single clean polyline callout from the focus node to one unified orbit checklist card listing the focus + 4 nearest neighbors.
+- **Saved Projects Library (`💾 Save`)**:
+  - Added project saving next to `#core-title-input` and a **Saved Projects** section on the Start Hub for one-click reload or deletion.
+- **UI Consistency & Excel Typography Upgrade**:
+  - Styled `#bgm-popover` and `<select>` menus consistently in dark glassmorphism, unified `#btn-shuffle-order` colors with rotating icon feedback, fixed cached word-bank translation via `BUILTIN_RING_I18N`, switched `.xlsx` font to `PingFang TC`, and created a 4-column trilingual `_Guide_使用說明` sheet (`ZH / EN / JP`).
+
+---
+
+## [v0.8.0] — 2026-12-09 (Projector Prototype, Drag-Reorder Orbits, Prompt Builder & Image Thumbnails)
+
+### Fixes & New Features
+- **Full-Screen Projector Mode Prototype**:
+  - Added distraction-free full-screen drifting canvas with SVG map callout lines and floating word cards (`ESC` or corner button to exit).
+- **HUD Refinements & Custom Background Meshes**:
+  - Added Start Hub randomized Nippon Colors ambient glow, moved version pill into `⚙` Settings, upgraded Free Drift speed slider (`0x–2.5x`), replaced arrow reordering with `⋮⋮` HTML5 drag handles, upgraded `Sakura Snow` to notched 3D petal geometry, and expanded `Quiet Night Sky` to ~1,800 dual-layer stars.
+- **Cross-Discipline Creative Purpose & Zero-Cost Prompt Copy**:
+  - Expanded all copy beyond industrial design to illustration, storytelling, product design, and planning via `#purpose-select` + one-click Prompt builder.
+- **Excel Dynamic Row Heights & `IMG:` Vector Samples**:
+  - Added CJK-aware row height calculation in `xlsx_service.py`, soft slate-blue headers (`#E2E8F0`), `IMG:` thumbnail parsing, and `frontend/samples/*.svg` + standalone `sample_kr_fr_es_with_img.xlsx`.
+
+---
+
+## [v0.7.0] — 2026-12-09 (Spreadsheet Modal Editor, Free Drift Modes & 5-Style Backgrounds)
+
+### Fixes & New Features
+- **Free Drift Target Badge & Same-Category Chaining**:
+  - Fixed phantom pin bug and replaced red pin emoji with a subtle glowing reticle `◎` shown only on explicit focus lock; added speed controls and `Cross-Ring` ↔ `Same-Category Chain` toggle.
+- **5-Mode Background Animation Popover**:
+  - Reorganized ambient backgrounds into `Off (Default)`, `Nippon Color Tiles`, `Meteor Shower`, `Quiet Night Sky`, and `Sakura Snow`.
+- **In-App Spreadsheet Modal (`📊 Sheet View`)**:
+  - Added Excel-style multi-sheet editor to inspect/edit `_Languages` and category tabs, add rows, sync back to 3D, and export `.xlsx`.
+- **Beautified `.xlsx` Exports & Button Balance**:
+  - Added styled headers, grid borders, zebra striping, AI prompt guide tab, and balanced single-line Shuffle/Spin action buttons.
+
+---
+
+## [v0.6.0] — 2026-12-09 (Containerized FastAPI/Python Backend, Start Hub & Multi-Sheet Excel / BYOK AI)
+
+### Architecture & New Features
+- **Standard Linux Container Architecture**:
+  - Structured project into `frontend/` (with iPad PWA `manifest.json`), `backend/` (`main.py` FastAPI, pure-Python `xlsx_service.py`, BYOK `ai_service.py`), `Dockerfile`, `requirements.txt`, and zero-dependency `run_local.py`—ready for Hugging Face Spaces or Render.
+- **Start Hub & Multi-Mode Entry**:
+  - Added centered entry screen with "Continue Last Session" detection, Thinking Mode selector, built-in templates, `.xlsx`/`.csv` upload, and Google Sheet link import.
+- **Multi-Sheet `.xlsx` Word Banks, `i18n.js` & BYOK Gemini Expansion**:
+  - Added `_Languages` tab supporting arbitrary language codes (`ZH/JP/EN`, `KR/FR/ES`, etc.), multi-tab category grouping, `i18n.js` single-language UI switching, and optional user-supplied Gemini API key word generation.
+
+---
+
+## [v0.5.0] — 2026-12-09 (Free Drift Mode & Orbit Order Swapping)
+
+### New Features
+- **Third 3D Mode: "Free Drift"**:
+  - Detached active words into organic 3D spherical drift paths with hover proximity arcs, click-to-lock focus re-linking (`📌`), Pause/Resume, and random capture.
+- **Manual Orbit Reordering & Shuffle**:
+  - Added `↑`/`↓` ordering controls and random Shuffle (`🔀`) respecting single-control orbit lock states (`🔒/🔓`).
+
+---
+
+## [v0.4.0] — 2026-12-09 (Wider 3D Tilted Rings, Per-Ring Lock, Starfield & Nippon Color Cards)
+
+### Additions & Improvements
+- **Expanded 3D Geometry & Flat Reset Fix**:
+  - Widened ring tilts (`0° / ±24° / ±44°`) and radii (`4.2 + i * 1.65`) and smoothed camera top-down reset in Flat Disc mode.
+- **Per-Ring Lock (`🔒/🔓`), Ambient Modes & Nippon Color Card Themes**:
+  - Locked rings stay fixed during Spin; added 3-state ambient backdrop switcher (default Off), Nippon Color card borders/badges, Category Prefix visibility toggle, and unlimited CSV column import.
+
+---
+
+## [v0.3.0] — 2026-12-09 (Himmeli Stella Core, 5-Dimension Trilingual Bank & Minimalist UI)
+
+### Additions & Improvements
+- **Himmeli 3D Geometric Star Core & Mode Morphing**:
+  - Rebuilt core as intersecting metallic Stella Octangula struts with tilted spatial rings (`0° / ±34° / ±66°`) morphing smoothly to/from Flat Disc mode.
+- **5-Dimension Word Bank (`words.json` v3.0.0) & Independent `ZH/JP/EN` Toggles**:
+  - Added 30 trilingual entries across 5 dimensions (`Motif`, `Scene`, `Action`, `Craft`, `Mood`), dynamic 2–5 ring toggles, Favorites tab + Markdown export, and simplified card layout.
+
+---
+
+## [v0.2.0] — 2026-12-09 (Nippon Colors Drifting Tiles, Idea Chains & Trilingual Shiritori)
+
+### New Features
+- **Nippon Colors Ambient Atmosphere & Multi-Beam Association**:
+  - Inspired by `nipponcolors.com`, added 54 translucent drifting traditional color tiles, reactive ambient lighting, primary/extension energy beams, and multi-card Idea Chain list with Favorites and `.md` export.
+- **Trilingual Shiritori Word Bank (`words.json` v2.0.0) & External CSV Input**:
+  - Added closed 8-word chains in Japanese Shiritori, English Word Chain, and Chinese character-overlap chain plus external CSV parser.
+
+---
+
+## [v0.1.0] — 2026-12-08 (Phase 1 MVP Initial Release)
+
+### New Features
+- **Initial Project Scaffolding & 4-Layer 3D Orbit Scene**:
+  - Created core web frontend (`index.html`, `css/style.css`, `js/main.js`, `js/dataLoader.js`, `data/words.json`, `DEVLOG.md`) with Three.js icosahedron core, 3 concentric rings (`Ring 1` Shiritori words, `Ring 2` Mechanisms, `Ring 3` Materials), polar star-chart guidelines, and `+Z` alignment indicator.
+- **Interactive Orbit Controls & Real-Time Concept Cards**:
+  - Implemented 360° drag/zoom camera, clickable 2D projected node labels with shortest-path angular snap, 0°–359° sliders, Spin button, and instant alignment concept cards.

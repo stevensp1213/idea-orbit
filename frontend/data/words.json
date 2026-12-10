@@ -1,0 +1,175 @@
+{
+  "meta": {
+    "name": "五大維度預設範本 / 5軸テンプレート / 5-Dimension Preset",
+    "version": "4.0.0",
+    "source": "local",
+    "description": "支援自訂動態語言清單與多分頁分類群組的標準詞庫格式。"
+  },
+  "core": {
+    "defaultTitle": "",
+    "placeholder": "主題內容（例如：桌面療癒小物）"
+  },
+  "languages": [
+    { "code": "ZH", "label": "中文", "defaultOn": true },
+    { "code": "JP", "label": "日本語", "defaultOn": true },
+    { "code": "EN", "label": "English", "defaultOn": false }
+  ],
+  "nipponPalette": [
+    { "name": "藤紫", "romaji": "Fujimurasaki", "hex": "#A59ACA" },
+    { "name": "淺蔥", "romaji": "Asagi", "hex": "#33A6B8" },
+    { "name": "山吹", "romaji": "Yamabuki", "hex": "#FFB11B" },
+    { "name": "珊瑚", "romaji": "Sango", "hex": "#F17C67" },
+    { "name": "若竹", "romaji": "Wakatake", "hex": "#5DAC81" },
+    { "name": "紅梅", "romaji": "Kobai", "hex": "#E16B8C" },
+    { "name": "勿忘草", "romaji": "Wasurenagusa", "hex": "#7DB9DE" },
+    { "name": "瑠璃", "romaji": "Ruri", "hex": "#005CAF" },
+    { "name": "琥珀", "romaji": "Kohaku", "hex": "#CA7A2C" },
+    { "name": "紅藤", "romaji": "Benifuji", "hex": "#B481BB" }
+  ],
+  "rings": [
+    {
+      "id": "motif",
+      "name": "物象靈感 / モチーフ / Motif",
+      "shortName": "物象靈感 / モチーフ / Motif",
+      "group": "核心維度 / コア / Core",
+      "color": "#A59ACA",
+      "radius": 4.2,
+      "tiltDeg": 0,
+      "enabledByDefault": true,
+      "items": [
+        { "id": "m-0", "texts": { "ZH": "風鈴", "JP": "ふうりん", "EN": "Windchime" }, "nippon": { "name": "藤紫", "romaji": "Fujimurasaki", "hex": "#A59ACA" } },
+        { "id": "m-1", "texts": { "ZH": "折紙", "JP": "おりがみ", "EN": "Origami" }, "nippon": { "name": "勿忘草", "romaji": "Wasurenagusa", "hex": "#7DB9DE" } },
+        { "id": "m-2", "texts": { "ZH": "砂時計", "JP": "すなどけい", "EN": "Hourglass" }, "nippon": { "name": "琥珀", "romaji": "Kohaku", "hex": "#CA7A2C" } },
+        { "id": "m-3", "texts": { "ZH": "水母", "JP": "くらげ", "EN": "Jellyfish" }, "nippon": { "name": "紅梅", "romaji": "Kobai", "hex": "#E16B8C" } },
+        { "id": "m-4", "texts": { "ZH": "松果", "JP": "まつぼっくり", "EN": "Pinecone" }, "nippon": { "name": "若竹", "romaji": "Wakatake", "hex": "#5DAC81" } },
+        { "id": "m-5", "texts": { "ZH": "燈塔", "JP": "とうだい", "EN": "Lighthouse" }, "nippon": { "name": "淺蔥", "romaji": "Asagi", "hex": "#33A6B8" } }
+      ]
+    },
+    {
+      "id": "scene",
+      "name": "使用情境 / シーン / Scene",
+      "shortName": "使用情境 / シーン / Scene",
+      "group": "核心維度 / コア / Core",
+      "color": "#33A6B8",
+      "radius": 5.85,
+      "tiltDeg": 24,
+      "enabledByDefault": true,
+      "items": [
+        { "id": "s-0", "texts": { "ZH": "深夜書桌", "JP": "深夜デスク", "EN": "Midnight Desk" } },
+        { "id": "s-1", "texts": { "ZH": "雨天露營", "JP": "雨キャンプ", "EN": "Rainy Camp" } },
+        { "id": "s-2", "texts": { "ZH": "通勤地鐵", "JP": "通勤電車", "EN": "Subway Ride" } },
+        { "id": "s-3", "texts": { "ZH": "午後咖啡館", "JP": "午後カフェ", "EN": "Sunny Cafe" } },
+        { "id": "s-4", "texts": { "ZH": "獨居玄關", "JP": "ひとり玄関", "EN": "Solo Entryway" } },
+        { "id": "s-5", "texts": { "ZH": "旅途候機", "JP": "空港ロビー", "EN": "Airport Gate" } }
+      ]
+    },
+    {
+      "id": "action",
+      "name": "互動動作 / アクション / Action",
+      "shortName": "互動動作 / アクション / Action",
+      "group": "核心維度 / コア / Core",
+      "color": "#FFB11B",
+      "radius": 7.5,
+      "tiltDeg": -24,
+      "enabledByDefault": true,
+      "items": [
+        { "id": "a-0", "texts": { "ZH": "輕觸亮起", "JP": "タッチ点灯", "EN": "Tap Glow" } },
+        { "id": "a-1", "texts": { "ZH": "旋轉解鎖", "JP": "ひねり解除", "EN": "Twist Unlock" } },
+        { "id": "a-2", "texts": { "ZH": "折疊展開", "JP": "折畳展開", "EN": "Fold Bloom" } },
+        { "id": "a-3", "texts": { "ZH": "懸浮磁吸", "JP": "磁力浮遊", "EN": "Mag Float" } },
+        { "id": "a-4", "texts": { "ZH": "拉繩回饋", "JP": "ひも引き", "EN": "Pull Cord" } },
+        { "id": "a-5", "texts": { "ZH": "搖晃切換", "JP": "シェイク切替", "EN": "Shake Mode" } }
+      ]
+    },
+    {
+      "id": "material",
+      "name": "質感工藝 / クラフト / Craft",
+      "shortName": "質感工藝 / クラフト / Craft",
+      "group": "質感風格 / スタイル / Craft & Mood",
+      "color": "#F17C67",
+      "radius": 9.15,
+      "tiltDeg": 44,
+      "enabledByDefault": true,
+      "items": [
+        { "id": "t-0", "texts": { "ZH": "磨砂玻璃", "JP": "すりガラス", "EN": "Frosted Glass" } },
+        { "id": "t-1", "texts": { "ZH": "原木拼接", "JP": "無垢木組み", "EN": "Wood Joint" } },
+        { "id": "t-2", "texts": { "ZH": "霧黑金屬", "JP": "マット金属", "EN": "Matte Metal" } },
+        { "id": "t-3", "texts": { "ZH": "透光和紙", "JP": "透光和紙", "EN": "Washi Paper" } },
+        { "id": "t-4", "texts": { "ZH": "液態矽膠", "JP": "ソフトシリコン", "EN": "Soft Silicone" } },
+        { "id": "t-5", "texts": { "ZH": "編織尼龍", "JP": "編みナイロン", "EN": "Woven Nylon" } }
+      ]
+    },
+    {
+      "id": "vibe",
+      "name": "情緒風格 / ムード / Mood",
+      "shortName": "情緒風格 / ムード / Mood",
+      "group": "質感風格 / スタイル / Craft & Mood",
+      "color": "#5DAC81",
+      "radius": 10.8,
+      "tiltDeg": -44,
+      "enabledByDefault": true,
+      "items": [
+        { "id": "v-0", "texts": { "ZH": "治癒療癒", "JP": "癒し系", "EN": "Cozy Healing" } },
+        { "id": "v-1", "texts": { "ZH": "極簡禪意", "JP": "ミニマル禅", "EN": "Zen Minimal" } },
+        { "id": "v-2", "texts": { "ZH": "復古未來", "JP": "レトロ未来", "EN": "Retro-Future" } },
+        { "id": "v-3", "texts": { "ZH": "戶外機能", "JP": "アウトドア", "EN": "Outdoor Tech" } },
+        { "id": "v-4", "texts": { "ZH": "童趣玩味", "JP": "遊び心", "EN": "Playful Toy" } },
+        { "id": "v-5", "texts": { "ZH": "微光儀式", "JP": "静かな儀式", "EN": "Quiet Ritual" } }
+      ]
+    },
+    {
+      "id": "lighting",
+      "name": "光影色彩 / 光と色 / Lighting",
+      "shortName": "光影色彩 / 光と色 / Lighting",
+      "group": "視角時空 / 構図・時代 / Framing & Era",
+      "color": "#7DB9DE",
+      "radius": 12.45,
+      "tiltDeg": 14,
+      "enabledByDefault": false,
+      "items": [
+        { "id": "l-0", "texts": { "ZH": "暮色金輝", "JP": "夕暮れ金色", "EN": "Golden Dusk" } },
+        { "id": "l-1", "texts": { "ZH": "霓虹濕影", "JP": "雨夜ネオン", "EN": "Wet Neon" } },
+        { "id": "l-2", "texts": { "ZH": "水光折射", "JP": "水面のゆらぎ", "EN": "Water Caustics" } },
+        { "id": "l-3", "texts": { "ZH": "燭火柔暈", "JP": "ろうそく灯", "EN": "Candle Glow" } },
+        { "id": "l-4", "texts": { "ZH": "霧白漫射", "JP": "霧の拡散光", "EN": "Misty Diffused" } },
+        { "id": "l-5", "texts": { "ZH": "月夜剪影", "JP": "月影シルエット", "EN": "Moon Silhouette" } }
+      ]
+    },
+    {
+      "id": "composition",
+      "name": "空間構圖 / 構図 / Composition",
+      "shortName": "空間構圖 / 構図 / Composition",
+      "group": "視角時空 / 構図・時代 / Framing & Era",
+      "color": "#E16B8C",
+      "radius": 14.1,
+      "tiltDeg": -14,
+      "enabledByDefault": false,
+      "items": [
+        { "id": "c-0", "texts": { "ZH": "微距特寫", "JP": "マクロ接写", "EN": "Macro Close-up" } },
+        { "id": "c-1", "texts": { "ZH": "框中畫景", "JP": "額縁構図", "EN": "Framed View" } },
+        { "id": "c-2", "texts": { "ZH": "俯瞰幾何", "JP": "俯瞰ジオメトリ", "EN": "Top-Down Grid" } },
+        { "id": "c-3", "texts": { "ZH": "對稱留白", "JP": "左右対称・余白", "EN": "Balanced Void" } },
+        { "id": "c-4", "texts": { "ZH": "魚眼廣角", "JP": "魚眼パース", "EN": "Fisheye Wide" } },
+        { "id": "c-5", "texts": { "ZH": "透明疊層", "JP": "多重レイヤー", "EN": "Layered Depth" } }
+      ]
+    },
+    {
+      "id": "era",
+      "name": "時代背景 / 時代 / Era",
+      "shortName": "時代背景 / 時代 / Era",
+      "group": "視角時空 / 構図・時代 / Framing & Era",
+      "color": "#CA7A2C",
+      "radius": 15.75,
+      "tiltDeg": 34,
+      "enabledByDefault": false,
+      "items": [
+        { "id": "e-0", "texts": { "ZH": "昭和懷舊", "JP": "昭和レトロ", "EN": "Showa Retro" } },
+        { "id": "e-1", "texts": { "ZH": "近未來太空", "JP": "近未来宇宙", "EN": "Near-Future Space" } },
+        { "id": "e-2", "texts": { "ZH": "古典手稿坊", "JP": "中世写本工房", "EN": "Atelier Archive" } },
+        { "id": "e-3", "texts": { "ZH": "蒸氣齒輪紀", "JP": "スチームパンク", "EN": "Clockwork Era" } },
+        { "id": "e-4", "texts": { "ZH": "現代簡約日", "JP": "現代ミニマル", "EN": "Modern Minimal" } },
+        { "id": "e-5", "texts": { "ZH": "異星遺跡期", "JP": "惑星遺跡", "EN": "Alien Relic" } }
+      ]
+    }
+  ]
+}

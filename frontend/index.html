@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Idea Orbit — DEV-04 3D 發想星系</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#050816" />
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- =========================================================
+       VIEW 1: START HUB
+       ========================================================= -->
+  <div id="start-screen" class="start-screen">
+    <div class="start-bg-glow" aria-hidden="true"></div>
+
+    <div class="start-container">
+      <header class="start-topbar">
+        <div></div>
+
+        <div class="start-topbar-right">
+          <div class="bgm-dropdown-wrap start-bgm-wrap">
+            <button id="btn-start-bgm-menu" class="google-hook-pill" type="button" aria-expanded="false">
+              <span>♪</span>
+              <span data-i18n="bgmLabel">音樂</span>：<span id="start-bgm-current-label" data-i18n="bgmOff">關閉</span> ▾
+            </button>
+            <div id="start-bgm-popover" class="bg-popover bgm-popover start-bgm-popover is-hidden" role="menu">
+              <button type="button" class="bgm-option-btn start-bgm-option-btn is-active" data-bgm="off" data-i18n="bgmOff">關閉</button>
+              <button type="button" class="bgm-option-btn start-bgm-option-btn" data-bgm="library" data-i18n="bgmLibrary">星夜圖書館</button>
+              <button type="button" class="bgm-option-btn start-bgm-option-btn" data-bgm="study" data-i18n="bgmStudy">微光書房</button>
+              <div class="bgm-vol-row">
+                <span data-i18n="bgmVolume">音量</span>
+                <input id="start-bgm-volume" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="BGM Volume" />
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-google-hook" class="google-hook-pill" type="button" data-i18n-title="googleHookHint">
+            <span class="google-g">G</span>
+            <span data-i18n="googleHook">Google 同步（預留）</span>
+          </button>
+          <div class="ui-lang-segmented" role="group" aria-label="System UI Language">
+            <button type="button" class="ui-lang-btn is-active" data-ui-lang="zh">繁體中文</button>
+            <button type="button" class="ui-lang-btn" data-ui-lang="en">English</button>
+            <button type="button" class="ui-lang-btn" data-ui-lang="ja">日本語</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="start-hero">
+        <h1 class="start-brand-title" data-i18n="startBrandTitle">思緒星軌 · Idea Orbit</h1>
+        <p class="start-tagline" data-i18n="startTitle">將跨界詞彙、畫面意象與結構靈感收攏於同一片星系</p>
+        <p class="start-sub" data-i18n="startSubtitle">適用繪畫插畫、文字故事、產品設計與企劃發想；支援繼續上次進度、內建範本、上傳 Excel / CSV 或 Google Sheet。</p>
+      </div>
+
+      <section id="continue-session-card" class="continue-card is-hidden">
+        <div class="continue-info">
+          <span class="section-eyebrow" data-i18n="continueEyebrow">CONTINUE SESSION</span>
+          <h2 data-i18n="continueTitle">繼續上次進度</h2>
+          <p id="continue-session-meta" class="continue-meta">—</p>
+        </div>
+        <div class="continue-actions">
+          <button id="btn-continue-session" class="primary-cta-btn" type="button" data-i18n="continueBtn">
+            繼續上次發想
+          </button>
+          <button id="btn-clear-session" class="mini-ghost-btn" type="button" data-i18n="clearSessionBtn">
+            清除紀錄
+          </button>
+        </div>
+      </section>
+
+      <section class="start-block">
+        <div class="start-block-head">
+          <span class="section-eyebrow" data-i18n="modesEyebrow">THINKING MODES</span>
+          <h2 data-i18n="modesTitle">選擇思考模式</h2>
+        </div>
+        <div class="modes-grid">
+          <article id="btn-mode1-orbit" class="mode-card is-selected" data-thinking-mode="orbit">
+            <div class="mode-card-top">
+              <span class="mode-icon">✦</span>
+              <span class="mode-tag is-active" data-i18n="mode1Tag">模式 01</span>
+            </div>
+            <h3 data-i18n="mode1Title">星軌發想工作室</h3>
+            <p data-i18n="mode1Desc">整合立體星軌、平面同心軌、自由浮游與全螢幕投影視圖，多維碰撞跨界靈感。</p>
+          </article>
+
+          <article class="mode-card is-coming-soon" aria-disabled="true">
+            <div class="mode-card-top">
+              <span class="mode-icon">◈</span>
+              <span class="mode-tag" data-i18n="mode2Tag">未來擴充</span>
+            </div>
+            <h3 data-i18n="mode2Title">模式 02 · 新思考模式（預留中）</h3>
+            <p data-i18n="mode2Desc">保留給第二階段全新思考結構架構之獨立空間，現正構思中。</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="saved-projects-section" class="start-block is-hidden">
+        <div class="start-block-head">
+          <span class="section-eyebrow" data-i18n="savedProjectsEyebrow">SAVED PROJECTS</span>
+          <h2 data-i18n="savedProjectsTitle">已儲存的主題與進度</h2>
+        </div>
+        <div id="saved-projects-list" class="saved-projects-grid"></div>
+      </section>
+
+      <section class="start-block">
+        <div class="start-block-head">
+          <span class="section-eyebrow" data-i18n="sourceEyebrow">WORD BANK SOURCE</span>
+          <h2 data-i18n="sourceTitle">選擇或載入詞庫來源</h2>
+        </div>
+
+        <div class="sources-grid">
+          <div class="source-card">
+            <h3 data-i18n="srcDefaultTitle">內建五大維度範本</h3>
+            <p data-i18n="srcDefaultDesc">包含物象靈感、使用情境、互動動作、質感工藝、情緒風格（支援中／日／英）。</p>
+            <div class="source-card-actions">
+              <button id="btn-start-default" class="primary-cta-btn" type="button" data-i18n="srcDefaultBtn">
+                直接開始
+              </button>
+            </div>
+            <div class="template-triple-row">
+              <button id="btn-start-download-template" class="mini-ghost-btn" type="button" data-i18n="srcTemplateBtn">
+                Excel / Numbers (.xlsx)
+              </button>
+              <button id="btn-start-download-csv" class="mini-ghost-btn" type="button" data-i18n="srcTemplateSheetBtn">
+                Google Sheet / CSV (.csv)
+              </button>
+            </div>
+          </div>
+
+          <div class="source-card">
+            <h3 data-i18n="srcUploadTitle">上傳 Excel / CSV / Numbers 檔</h3>
+            <p data-i18n="srcUploadDesc">支援多分頁 .xlsx（含 _Languages 自訂任何國家語言）或 .csv；Apple Numbers 請先「輸出至 Excel / CSV」。</p>
+            <label class="upload-dropzone" for="start-file-input">
+              <input id="start-file-input" type="file" accept=".xlsx,.csv,.numbers" />
+              <span class="upload-btn-label" data-i18n="srcUploadBtn">選擇 .xlsx / .csv / Numbers</span>
+            </label>
+          </div>
+
+          <div class="source-card">
+            <h3 data-i18n="srcSheetTitle">Google Sheet 連結</h3>
+            <input
+              id="start-sheet-input"
+              class="start-url-input"
+              type="url"
+              data-i18n-placeholder="srcSheetPlaceholder"
+              placeholder="貼上 Google Sheet 分享連結或 CSV 連結…"
+              autocomplete="off"
+            />
+            <button id="btn-start-sheet" class="secondary-cta-btn" type="button" data-i18n="srcSheetBtn">
+              載入並開始
+            </button>
+          </div>
+        </div>
+
+        <p id="start-feedback" class="start-feedback" role="status"></p>
+      </section>
+
+      <footer class="start-footer">
+        <div class="hud-badge">
+          <span class="status-dot"></span>
+          <span data-i18n="brandBadge">DEV-04 · IDEA ORBIT</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: WORKSPACE
+       ========================================================= -->
+  <div id="workspace-shell" class="app-shell is-hidden">
+    <main class="stage-pane" id="scene-container" aria-label="3D 互動發想星系視圖">
+      <div class="nippon-ambient-wash" id="nippon-ambient-wash" aria-hidden="true"></div>
+      <canvas id="orbit-canvas"></canvas>
+
+      <div id="labels-layer" class="labels-layer" aria-live="polite"></div>
+
+      <!-- 模式 02：全螢幕投影器 SVG 折線引導層 + 浮動地圖註解 + 右下齒輪設定／退出 -->
+      <div id="projector-overlay" class="projector-overlay is-hidden" aria-hidden="true">
+        <svg id="projector-svg" class="projector-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="projector-callouts" class="projector-callouts"></div>
+
+        <div class="projector-controls-cluster">
+          <div id="projector-settings-popover" class="bg-popover projector-settings-popover is-hidden">
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="projSettingCallout">顯示浮動清單</span>
+              <button id="toggle-proj-callout" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="projSettingCompact">精簡清單（隱藏種類名）</span>
+              <button id="toggle-proj-compact" class="switch-pill" type="button" aria-pressed="false" data-i18n="offLabel">關</button>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settingBgMode">背景動態特效</span>
+              <select id="proj-bg-select" class="setting-select">
+                <option value="off" data-i18n="bgOff">純淨關閉</option>
+                <option value="nippon" data-i18n="bgNippon">和色流光</option>
+                <option value="meteor" data-i18n="bgMeteor">星流穿梭</option>
+                <option value="starry" data-i18n="bgStarry">靜夜星空</option>
+                <option value="sakura" data-i18n="bgSakura">和風櫻雪</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="settingBgmMode">療癒背景音樂</span>
+              <select id="proj-bgm-select" class="setting-select">
+                <option value="off" data-i18n="bgmOff">關閉</option>
+                <option value="library" data-i18n="bgmLibrary">星夜圖書館</option>
+                <option value="study" data-i18n="bgmStudy">微光書房</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btn-projector-settings" class="projector-gear-btn" type="button" aria-expanded="false" title="Projector Settings">
+            ⚙
+          </button>
+          <button id="btn-exit-projector" class="projector-exit-btn" type="button" data-i18n="exitProjectorBtn">
+            ⛶ 退出投影
+          </button>
+        </div>
+      </div>
+
+      <header class="stage-hud-top">
+        <div class="hud-top-row">
+          <div class="hud-left-group">
+            <button id="btn-go-home" class="home-hud-btn home-icon-btn" type="button" data-i18n-title="homeTitle" title="返回首頁">
+              <svg class="home-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5L12 3l9 7.5"></path>
+                <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+              </svg>
+            </button>
+          </div>
+
+          <div class="nippon-swatch-pill" id="nippon-swatch-pill">
+            <span class="swatch-chip" id="nippon-swatch-dot"></span>
+            <span class="swatch-kanji" id="nippon-swatch-name">藤紫</span>
+            <span class="swatch-meta" id="nippon-swatch-meta">#A59ACA</span>
+          </div>
+        </div>
+        <h1 class="stage-title" id="stage-title" data-i18n="stageTitle3d">❖ 立體星軌</h1>
+        <p class="stage-hint" id="stage-hint" data-i18n="stageHintOrbit">左鍵拖曳旋轉 · 滾輪縮放 · 點擊字卡快速聚焦</p>
+      </header>
+
+      <!-- 左下角圖例與右下角控制列（浮游速度條置於背景鈕上方） -->
+      <div class="stage-hud-bottom">
+        <div class="ring-legend" id="ring-legend" aria-label="目前啟用種類圖例"></div>
+
+        <div class="hud-bottom-right-col">
+          <div id="free-drift-controls" class="free-drift-controls is-hidden">
+            <button id="btn-pause-drift" class="free-ctrl-pause" type="button" data-i18n="pauseDrift">
+              ⏸ 暫停
+            </button>
+            <input
+              id="free-speed-slider"
+              class="free-speed-slider"
+              type="range"
+              min="0"
+              max="2.5"
+              step="0.1"
+              value="1.0"
+              list="free-speed-ticks"
+              aria-label="Drift Speed"
+            />
+            <datalist id="free-speed-ticks">
+              <option value="1.0"></option>
+            </datalist>
+            <span id="free-speed-value" class="free-speed-value">1.0x</span>
+          </div>
+
+          <div class="camera-actions">
+            <div class="mode-segmented" role="group" aria-label="3D 構造模式">
+              <button type="button" class="struct-mode-btn is-active" data-mode="3d" data-i18n="mode3d">❖ 立體星軌</button>
+              <button type="button" class="struct-mode-btn" data-mode="flat" data-i18n="modeFlat">◎ 平面同心軌</button>
+              <button type="button" class="struct-mode-btn" data-mode="free" data-i18n="modeFree">✧ 自由浮游</button>
+              <button id="btn-projector-mode" class="struct-mode-btn" type="button" data-i18n="projectorBtn" data-i18n-title="projectorBtnTitle">⛶ 投影</button>
+            </div>
+
+            <!-- 精簡背景動畫選單 -->
+            <div class="bg-dropdown-wrap">
+              <button id="btn-bg-menu" class="ghost-btn" type="button" aria-expanded="false">
+                <span data-i18n="bgLabel">背景</span>：<span id="bg-current-label" data-i18n="bgOff">純淨關閉</span> ▾
+              </button>
+              <div id="bg-popover" class="bg-popover is-hidden" role="menu">
+                <button type="button" class="bg-option-btn is-active" data-bg="off" data-i18n="bgOff">純淨關閉</button>
+                <button type="button" class="bg-option-btn" data-bg="nippon" data-i18n="bgNippon">和色流光</button>
+                <button type="button" class="bg-option-btn" data-bg="meteor" data-i18n="bgMeteor">星流穿梭</button>
+                <button type="button" class="bg-option-btn" data-bg="starry" data-i18n="bgStarry">靜夜星空</button>
+                <button type="button" class="bg-option-btn" data-bg="sakura" data-i18n="bgSakura">和風櫻雪</button>
+              </div>
+            </div>
+
+            <!-- 療癒系 BGM 選單 -->
+            <div class="bgm-dropdown-wrap">
+              <button id="btn-bgm-menu" class="ghost-btn" type="button" aria-expanded="false">
+                ♪ <span data-i18n="bgmLabel">音樂</span>：<span id="bgm-current-label" data-i18n="bgmOff">關閉</span> ▾
+              </button>
+              <div id="bgm-popover" class="bg-popover bgm-popover is-hidden" role="menu">
+                <button type="button" class="bgm-option-btn is-active" data-bgm="off" data-i18n="bgmOff">關閉</button>
+                <button type="button" class="bgm-option-btn" data-bgm="library" data-i18n="bgmLibrary">星夜圖書館</button>
+                <button type="button" class="bgm-option-btn" data-bgm="study" data-i18n="bgmStudy">微光書房</button>
+                <div class="bgm-vol-row">
+                  <span data-i18n="bgmVolume">音量</span>
+                  <input id="bgm-volume-slider" type="range" min="0" max="1" step="0.05" value="0.45" aria-label="BGM Volume" />
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-reset-view" class="ghost-btn" type="button" data-i18n="resetView">
+              重設視角
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="stage-status" class="stage-status hidden" role="status" data-i18n="loadingMsg">
+        正在初始化 3D 發想星系與詞庫…
+      </div>
+    </main>
+
+    <!-- 右側控制面板 -->
+    <aside class="control-panel" aria-label="星系控制面板">
+      <section class="panel-section">
+        <div class="section-title-row">
+          <div>
+            <span class="section-eyebrow" data-i18n="topicEyebrow">TOPIC &amp; WORD LANGUAGES</span>
+            <h2 data-i18n="topicHeading">主題與詞庫語言</h2>
+          </div>
+          <div class="top-controls-right">
+            <button id="btn-toggle-settings" class="settings-toggle-btn" type="button" aria-expanded="false" title="Settings">
+              ⚙
+            </button>
+          </div>
+        </div>
+
+        <div id="settings-drawer" class="settings-drawer is-hidden">
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingUiLang">系統介面語言</span>
+            <div class="mini-seg-group">
+              <button type="button" class="ui-lang-btn mini-ui-btn is-active" data-ui-lang="zh">繁中</button>
+              <button type="button" class="ui-lang-btn mini-ui-btn" data-ui-lang="en">EN</button>
+              <button type="button" class="ui-lang-btn mini-ui-btn" data-ui-lang="ja">日本語</button>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingNipponCard">卡片和色系統（色框＋雙語色名）</span>
+            <button id="toggle-nippon-card" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingCatPrefix">分類標籤</span>
+            <button id="toggle-cat-prefix" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingBgMode">背景動態特效</span>
+            <select id="setting-bg-select" class="setting-select">
+              <option value="off" data-i18n="bgOff">純淨關閉</option>
+              <option value="nippon" data-i18n="bgNippon">和色流光</option>
+              <option value="meteor" data-i18n="bgMeteor">星流穿梭</option>
+              <option value="starry" data-i18n="bgStarry">靜夜星空</option>
+              <option value="sakura" data-i18n="bgSakura">和風櫻雪</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingBgmMode">療癒背景音樂</span>
+            <select id="setting-bgm-select" class="setting-select">
+              <option value="off" data-i18n="bgmOff">關閉</option>
+              <option value="library" data-i18n="bgmLibrary">星夜圖書館</option>
+              <option value="study" data-i18n="bgmStudy">微光書房</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span class="setting-label" data-i18n="settingAiEnabled">AI 詞庫擴充（BYOK）</span>
+            <button id="toggle-ai-enabled" class="switch-pill" type="button" aria-pressed="false" data-i18n="offLabel">關</button>
+          </div>
+          <div id="ai-settings-panel" class="ai-settings-panel is-hidden">
+            <div class="ai-key-row">
+              <input
+                id="ai-key-input"
+                type="password"
+                data-i18n-placeholder="aiKeyPlaceholder"
+                placeholder="貼上個人 Gemini API Key（不寫入伺服器硬碟）"
+                autocomplete="off"
+              />
+              <button id="btn-save-ai-key" class="mini-action-btn" type="button" data-i18n="aiSaveKeyBtn">
+                💾 儲存 Key
+              </button>
+            </div>
+            <label class="ai-remember-row">
+              <input id="ai-remember-key" type="checkbox" />
+              <span data-i18n="aiRememberKey">記住於此瀏覽器</span>
+            </label>
+            <div class="ai-form-row">
+              <select id="ai-target-category" class="ai-select"></select>
+              <select id="ai-count-select" class="ai-select ai-count-select">
+                <option value="4">4</option>
+                <option value="6" selected>6</option>
+                <option value="8">8</option>
+              </select>
+            </div>
+            <input
+              id="ai-new-category-input"
+              class="is-hidden"
+              type="text"
+              data-i18n-placeholder="aiNewCatPlaceholder"
+              placeholder="新種類名稱（例如：觸覺材質）"
+            />
+            <input
+              id="ai-prompt-input"
+              type="text"
+              data-i18n-placeholder="aiPromptPlaceholder"
+              placeholder="輸入延伸方向（例如：日式侘寂風、露營實用小物…）"
+            />
+            <div class="csv-actions">
+              <button id="btn-ai-expand" class="mini-action-btn" type="button" data-i18n="aiGenerateBtn">
+                ✨ 生成並加入詞庫
+              </button>
+            </div>
+            <p id="ai-feedback" class="csv-feedback"></p>
+          </div>
+          <div class="setting-row setting-version-row">
+            <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
+            <span class="version-pill">Idea Orbit v0.11.0</span>
+          </div>
+        </div>
+
+        <div class="input-clear-group">
+          <label class="sr-only" for="core-title-input" data-i18n="topicHeading">主題</label>
+          <input
+            id="core-title-input"
+            type="text"
+            maxlength="40"
+            value=""
+            data-i18n-placeholder="topicPlaceholder"
+            placeholder="主題內容（例如：雨夜車站的孤獨少女 / 桌面療癒器物）"
+            autocomplete="off"
+          />
+          <button id="btn-clear-core" class="clear-input-btn" type="button" data-i18n-title="clearTopicTitle">
+            ✕
+          </button>
+          <button id="btn-save-project" class="save-topic-btn" type="button" data-i18n="saveTopicBtn">
+            💾 儲存
+          </button>
+          <button id="btn-save-project-as" class="save-topic-btn save-as-btn" type="button" data-i18n="saveTopicAsBtn">
+            另存新檔
+          </button>
+        </div>
+      </section>
+
+      <!-- 即時組合 / 我的收藏 -->
+      <section class="panel-section cards-section">
+        <div class="panel-tabs-row">
+          <div class="view-tabs" role="tablist">
+            <button id="tab-live" class="view-tab is-active" role="tab" aria-selected="true" type="button" data-i18n="tabLive">
+              即時組合
+            </button>
+            <button id="tab-saved" class="view-tab" role="tab" aria-selected="false" type="button">
+              <span data-i18n="tabSaved">★ 我的收藏</span>
+              <span id="saved-count-badge" class="tab-badge">0</span>
+            </button>
+          </div>
+
+          <div class="chain-toolbar">
+            <button id="btn-quick-prefix" class="mini-toggle-btn is-active" type="button" data-i18n="quickPrefix">
+              分類標籤
+            </button>
+            <select id="limit-select" class="setting-select limit-select" aria-label="Combo Count">
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3" selected>3</option>
+              <option value="4">4</option>
+              <option value="5">5</option>
+              <option value="6">6</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="idea-cards-list" class="idea-cards-list" aria-live="polite"></div>
+      </section>
+
+      <!-- 種類軌道與自由浮游接龍設定 -->
+      <section class="panel-section">
+        <div class="section-title-row">
+          <div>
+            <span class="section-eyebrow" id="orbits-eyebrow" data-i18n="orbitsEyebrow">CATEGORIES &amp; ORDERABLE ORBITS</span>
+            <h2>
+              <span id="orbits-heading" data-i18n="orbitsHeading">種類軌道</span>
+              <span id="active-rings-badge" class="count-badge">5 / 5</span>
+            </h2>
+          </div>
+          <div class="orbit-header-actions">
+            <button id="btn-shuffle-order" class="balanced-ghost-btn" type="button">
+              <span class="btn-sym" aria-hidden="true">⇄</span>
+              <span data-i18n="shuffleOrder">洗牌</span>
+            </button>
+            <button id="btn-spin" class="spin-btn-compact" type="button">
+              <span class="spin-btn-icon" aria-hidden="true">✦</span>
+              <span id="btn-spin-label" data-i18n="spinBtn">隨機組合</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="word-lang-switcher" class="lang-switcher lang-switcher-inline" role="group" aria-label="詞庫語言複選"></div>
+        <div id="category-group-tabs" class="category-group-tabs is-hidden" aria-label="分頁群組篩選"></div>
+        <div id="category-toggles" class="category-toggles" aria-label="勾選啟用的種類"></div>
+
+        <!-- 自由浮游模式控制卡（含 跨類連線 / 同類接龍 切換） -->
+        <div id="free-mode-bar" class="free-mode-bar is-hidden">
+          <div class="free-bar-top">
+            <span class="free-bar-title" id="free-anchor-status"></span>
+            <button id="btn-clear-anchor" class="mini-ghost-btn is-hidden" type="button" data-i18n="unlockAnchor">解除鎖定</button>
+          </div>
+          <div class="free-link-mode-row">
+            <div class="mini-seg-group" role="group" aria-label="自由連線規則">
+              <button type="button" class="free-link-btn is-active" data-link-mode="cross" data-i18n="freeLinkCross">跨類連線</button>
+              <button type="button" class="free-link-btn" data-link-mode="self" data-i18n="freeLinkSelf">同類接龍</button>
+            </div>
+          </div>
+          <p class="free-bar-hint" data-i18n="freeHintMsg">「跨類連線」配對不同種類最近鄰；「同類接龍」會於同一個種類內部串連最近詞彙。</p>
+        </div>
+
+        <div id="orbit-sliders" class="sliders-stack"></div>
+      </section>
+
+      <!-- Footer：精簡狀態列（表格檢視 + 匯入/輸出彈窗按鈕） -->
+      <footer class="panel-footer panel-footer-slim">
+        <div class="wordbank-status">
+          <span class="wordbank-label" data-i18n="sourceLabel">詞庫</span>
+          <span id="wordbank-meta" class="wordbank-value">data/words.json</span>
+          <button id="btn-open-sheet-modal" class="mini-action-btn" type="button" data-i18n="sheetModalBtn">
+            📊 表格檢視
+          </button>
+          <button id="btn-open-io-modal" class="mini-ghost-btn" type="button" data-i18n="ioModalBtn">
+            ⇄ 匯入／輸出
+          </button>
+        </div>
+      </footer>
+    </aside>
+  </div>
+
+  <!-- =========================================================
+       CREATIVE OUTPUT, TEMPLATES & WORD BANK IMPORT MODAL
+       ========================================================= -->
+  <div id="io-modal" class="sheet-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="io-modal-title">
+    <div class="sheet-modal-card io-modal-card">
+      <header class="sheet-modal-head">
+        <div>
+          <span class="section-eyebrow">IMPORT · EXPORT · PROMPT</span>
+          <h2 id="io-modal-title" data-i18n="ioModalTitle">創作輸出、範本下載與詞庫匯入</h2>
+        </div>
+        <button id="btn-close-io-modal" class="clear-input-btn" type="button" aria-label="Close">✕</button>
+      </header>
+
+      <div class="io-modal-body">
+        <section class="io-modal-section">
+          <h3 class="io-sec-heading" data-i18n="ioOutputSection">1. 創作輸出（Prompt 與筆記）</h3>
+          <div class="purpose-row">
+            <label class="purpose-label" for="purpose-select" data-i18n="purposeLabel">創作目的</label>
+            <select id="purpose-select" class="setting-select purpose-select">
+              <option value="general" data-i18n="purposeGeneral">通用跨界發想</option>
+              <option value="illustration" data-i18n="purposeIllustration">繪畫／插畫構圖</option>
+              <option value="story" data-i18n="purposeStory">文字／故事設定</option>
+              <option value="product" data-i18n="purposeProduct">產品／器物設計</option>
+              <option value="planning" data-i18n="purposePlanning">企劃／互動腳本</option>
+            </select>
+            <button id="btn-copy-prompt" class="mini-action-btn" type="button" data-i18n="copyPromptBtn">
+              複製 Prompt
+            </button>
+            <button id="btn-export-md" class="mini-ghost-btn" type="button" data-i18n="exportNotes">
+              匯出筆記 (.md)
+            </button>
+          </div>
+        </section>
+
+        <section class="io-modal-section">
+          <h3 class="io-sec-heading" data-i18n="ioTemplateSection">2. 匯出目前詞庫與下載雙格式範本</h3>
+          <div class="io-btn-grid">
+            <button id="btn-export-xlsx" class="mini-action-btn" type="button" data-i18n="exportXlsxBtn">匯出 Excel / Numbers (.xlsx)</button>
+            <button id="btn-export-csv" class="mini-action-btn" type="button" data-i18n="exportCsvBtn">匯出 Google Sheet / CSV (.csv)</button>
+          </div>
+          <div class="io-btn-grid">
+            <button id="btn-download-template" class="mini-ghost-btn" type="button" data-i18n="srcTemplateBtn">Excel / Numbers (.xlsx)</button>
+            <button id="btn-download-template-csv" class="mini-ghost-btn" type="button" data-i18n="srcTemplateSheetBtn">Google Sheet / CSV (.csv)</button>
+          </div>
+        </section>
+
+        <section class="io-modal-section">
+          <h3 class="io-sec-heading" data-i18n="ioImportSection">3. 匯入外部詞庫（Excel / Google Sheet / Numbers）</h3>
+          <div class="csv-drawer-body">
+            <label class="inline-upload-btn">
+              <input id="workspace-file-input" type="file" accept=".xlsx,.csv,.numbers" />
+              <span data-i18n="srcUploadBtn">選擇 .xlsx / .csv / Numbers</span>
+            </label>
+            <div class="io-url-row">
+              <input
+                id="csv-url-input"
+                type="url"
+                data-i18n-placeholder="srcSheetPlaceholder"
+                placeholder="貼上 Google Sheet 分享連結或 CSV 連結…"
+                autocomplete="off"
+              />
+              <button id="btn-load-csv" class="mini-action-btn" type="button" data-i18n="srcSheetBtn">載入並開始</button>
+              <button id="btn-reset-words" class="mini-ghost-btn" type="button" data-i18n="resetDefaultBtn">還原預設詞庫</button>
+            </div>
+            <p id="csv-feedback" class="csv-feedback" data-i18n="csvGuide">
+              範本含 _Guide_使用說明（中／英／日）、_Languages（支援 IMG: 圖片語法）與多語分頁格式。
+            </p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       SPREADSHEET GRID VIEWER & EDITOR MODAL
+       ========================================================= -->
+  <div id="sheet-modal" class="sheet-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="sheet-modal-title">
+    <div class="sheet-modal-card">
+      <header class="sheet-modal-head">
+        <div>
+          <span class="section-eyebrow">EXCEL GRID VIEWER</span>
+          <h2 id="sheet-modal-title" data-i18n="sheetModalTitle">詞庫表格檢視與編輯（Excel 分頁結構）</h2>
+        </div>
+        <button id="btn-close-sheet-modal" class="clear-input-btn" type="button" aria-label="Close">✕</button>
+      </header>
+
+      <!-- 分頁切換（_Languages + 各分類分頁） -->
+      <div id="sheet-modal-tabs" class="sheet-modal-tabs"></div>
+
+      <!-- 試算表表格本體 -->
+      <div class="sheet-grid-scroll">
+        <table id="sheet-grid-table" class="sheet-grid-table"></table>
+      </div>
+
+      <footer class="sheet-modal-foot">
+        <div class="sheet-modal-foot-left">
+          <button id="btn-sheet-add-row" class="mini-ghost-btn" type="button" data-i18n="sheetAddRowBtn">+ 新增一列</button>
+          <span id="sheet-modal-feedback" class="sheet-modal-feedback"></span>
+        </div>
+        <div class="sheet-modal-foot-right">
+          <button id="btn-sheet-export-xlsx" class="mini-ghost-btn" type="button" data-i18n="exportXlsxBtn">匯出 Excel (.xlsx)</button>
+          <button id="btn-sheet-apply" class="primary-cta-btn" type="button" data-i18n="sheetApplyBtn">套用至 3D 星系</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
