@@ -215,6 +215,10 @@ const btnQuickAddSubmit = document.getElementById('btn-quick-add-submit');
 const btnQuickAddAi = document.getElementById('btn-quick-add-ai');
 const quickAddFeedback = document.getElementById('quick-add-feedback');
 
+const nodeContextMenuEl = document.getElementById('node-context-menu');
+const btnNodeCtxEdit = document.getElementById('btn-node-ctx-edit');
+const btnNodeCtxDelete = document.getElementById('btn-node-ctx-delete');
+
 const nipponSwatchPill = document.getElementById('nippon-swatch-pill');
 const nipponSwatchName = document.getElementById('nippon-swatch-name');
 const nipponSwatchMeta = document.getElementById('nippon-swatch-meta');
@@ -326,6 +330,7 @@ const state = {
   activeGuideTab: 'quick',
   pickerContext: null,
   quickAddRingId: null,
+  contextNodeRef: null,
 };
 
 // =============================
@@ -1294,7 +1299,7 @@ function rebuildSliderOrderDOM() {
   state.rings.forEach((ring) => {
     if (ring.sliderCardEl) {
       orbitSlidersEl.appendChild(ring.sliderCardEl);
-      ring.sliderCardEl.draggable = !ring.locked;
+      ring.sliderCardEl.draggable = false;
       if (ring.dragHandleEl) {
         ring.dragHandleEl.classList.toggle('is-disabled', ring.locked);
         ring.dragHandleEl.title = t('dragOrderTitle');
@@ -1535,6 +1540,11 @@ function populateRingNodes(ringObj, radius = ringObj.baseRadius, forceIncludeLas
         alignRingNodeToFront(ringObj, nodeIndex);
       }
     });
+    labelEl.addEventListener('contextmenu', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      openNodeContextMenu(ringObj, item, event.clientX, event.clientY);
+    });
     labelsLayer.appendChild(labelEl);
 
     const seed = (ringIdx * 11 + nodeIndex * 7 + 1) * 1.6180339;
@@ -1679,7 +1689,7 @@ function applyWordBank(wordBank, restoredSession = null) {
 
     const sliderCardEl = document.createElement('div');
     sliderCardEl.className = 'slider-card';
-    sliderCardEl.draggable = !isLocked;
+    sliderCardEl.draggable = false;
     sliderCardEl.style.setProperty('--slider-color', ringConfig.color);
     sliderCardEl.innerHTML = `
       <div class="slider-top">
@@ -1713,9 +1723,22 @@ function applyWordBank(wordBank, restoredSession = null) {
       });
     }
 
+    if (dragHandleEl) {
+      dragHandleEl.addEventListener('pointerdown', () => {
+        if (!ringObj.locked) sliderCardEl.draggable = true;
+      });
+      dragHandleEl.addEventListener('pointerup', () => {
+        sliderCardEl.draggable = false;
+      });
+      dragHandleEl.addEventListener('mouseleave', () => {
+        if (state.draggedRingId !== ringConfig.id) sliderCardEl.draggable = false;
+      });
+    }
+
     sliderCardEl.addEventListener('dragstart', (event) => {
-      if (ringObj.locked || event.target.closest('input, button')) {
+      if (ringObj.locked || !sliderCardEl.draggable || event.target.closest('input, button')) {
         event.preventDefault();
+        sliderCardEl.draggable = false;
         return;
       }
       state.draggedRingId = ringConfig.id;
@@ -1750,7 +1773,9 @@ function applyWordBank(wordBank, restoredSession = null) {
     });
     sliderCardEl.addEventListener('dragend', () => {
       state.draggedRingId = null;
+      sliderCardEl.draggable = false;
       state.rings.forEach((r) => {
+        if (r.sliderCardEl) r.sliderCardEl.draggable = false;
         r.sliderCardEl?.classList.remove('is-dragging', 'is-drag-over');
       });
     });
@@ -3079,7 +3104,7 @@ function syncMotionControlUI() {
       btnPauseDrift.classList.toggle('is-active', state.freeDriftPaused);
       btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
     } else {
-      btnPauseDrift.classList.toggle('is-active', state.orbitAnimPlaying);
+      btnPauseDrift.classList.toggle('is-active', !state.orbitAnimPlaying);
       btnPauseDrift.textContent = state.orbitAnimPlaying ? t('pauseAnim') : t('playAnim');
     }
   }
@@ -3359,7 +3384,9 @@ if (toggleProjCompact) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (orbitQuickAddEl && !orbitQuickAddEl.classList.contains('is-hidden')) {
+    if (nodeContextMenuEl && !nodeContextMenuEl.classList.contains('is-hidden')) {
+      closeNodeContextMenu();
+    } else if (orbitQuickAddEl && !orbitQuickAddEl.classList.contains('is-hidden')) {
       closeOrbitQuickAdd();
     } else if (guideModal && !guideModal.classList.contains('is-hidden')) {
       closeGuideModal();
@@ -3455,6 +3482,13 @@ document.addEventListener('click', (e) => {
     projectorSettingsPopover.classList.add('is-hidden');
     btnProjectorSettings.classList.remove('is-open');
     btnProjectorSettings.setAttribute('aria-expanded', 'false');
+  }
+  if (
+    nodeContextMenuEl &&
+    !nodeContextMenuEl.classList.contains('is-hidden') &&
+    !e.target.closest('#node-context-menu')
+  ) {
+    closeNodeContextMenu();
   }
   if (!e.target.closest('.hud-top-dock') && !e.target.closest('#orbit-quick-add')) {
     closeAllDockPopovers();
@@ -4788,6 +4822,71 @@ if (btnQuickAddAi) {
     } finally {
       btnQuickAddAi.disabled = false;
     }
+  });
+}
+
+// =============================
+// 3D 詞彙節點右鍵選單（安全編輯 / 刪除）
+// =============================
+function closeNodeContextMenu() {
+  state.contextNodeRef = null;
+  nodeContextMenuEl?.classList.add('is-hidden');
+}
+
+function openNodeContextMenu(ringObj, item, clientX, clientY) {
+  if (!nodeContextMenuEl || !ringObj || !item) return;
+  state.contextNodeRef = { ringId: ringObj.config.id, itemId: item.id };
+  if (btnNodeCtxDelete) {
+    btnNodeCtxDelete.disabled = (ringObj.config.items || []).length <= 1;
+  }
+  nodeContextMenuEl.classList.remove('is-hidden');
+  const menuW = 160;
+  const menuH = 88;
+  const left = Math.max(8, Math.min(clientX, window.innerWidth - menuW - 8));
+  const top = Math.max(8, Math.min(clientY, window.innerHeight - menuH - 8));
+  nodeContextMenuEl.style.left = `${Math.round(left)}px`;
+  nodeContextMenuEl.style.top = `${Math.round(top)}px`;
+}
+
+if (btnNodeCtxEdit) {
+  btnNodeCtxEdit.addEventListener('click', () => {
+    const ref = state.contextNodeRef;
+    closeNodeContextMenu();
+    if (!ref || !state.wordBank) return;
+    const ringObj = findRingById(ref.ringId);
+    const targetItem = ringObj?.config?.items?.find((it) => it.id === ref.itemId);
+    if (!ringObj || !targetItem) return;
+
+    const langCodes = (state.wordBank.languages || []).map((l) => l.code);
+    const currentStr = langCodes.map((c) => targetItem.texts?.[c] || '').filter(Boolean).join(' / ');
+    const edited = window.prompt(t('nodeCtxEditPrompt'), currentStr);
+    if (edited === null) return;
+    const parts = edited.split(/\s*[\/|｜]\s*/).map((p) => p.trim()).filter(Boolean);
+    if (parts.length === 0) return;
+
+    const texts = {};
+    langCodes.forEach((code, idx) => {
+      texts[code] = parts[idx] || parts[0];
+    });
+    targetItem.texts = texts;
+    refreshAllNodeLabelTexts();
+    renderCards();
+    persistSessionSnapshot();
+  });
+}
+
+if (btnNodeCtxDelete) {
+  btnNodeCtxDelete.addEventListener('click', () => {
+    const ref = state.contextNodeRef;
+    closeNodeContextMenu();
+    if (!ref) return;
+    const ringObj = findRingById(ref.ringId);
+    if (!ringObj || (ringObj.config.items || []).length <= 1) return;
+    ringObj.config.items = ringObj.config.items.filter((it) => it.id !== ref.itemId);
+    populateRingNodes(ringObj, ringObj.baseRadius);
+    rebuildActiveRingLayout();
+    detectAlignedNodes(true);
+    persistSessionSnapshot();
   });
 }
 

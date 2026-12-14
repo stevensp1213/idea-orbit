@@ -1,6 +1,20 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.15.0` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.15.1` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.15.1] — 2026-12-14 (Fix Orbit Slider Drag Hijack & Pause Glow, Right-Click Word Edit/Delete & Full Figma Sync)
+
+### Fixes & Improvements
+- **Fixed Orbit Slider Drag Conflict**:
+  - Set `.slider-card` `draggable = false` by default and enable drag reordering exclusively while pressing the `⋮⋮` drag handle, allowing smooth angle slider dragging without moving the entire card.
+- **Fixed Pause/Play Button Active Highlight**:
+  - Updated `syncMotionControlUI()` so `#btn-pause-drift` lights up with its amber active state only when paused (`!state.orbitAnimPlaying`), staying neutral during active playback.
+- **Safe Right-Click Context Menu on 3D Word Chips**:
+  - Added `#node-context-menu` on right-click (`contextmenu`) of any `.node-label`, offering `✎ Edit Word` and `🗑 Delete Word` (preventing accidental single-click deletions while keeping at least 1 word per track).
+- **Updated Figma Design File (`BWPYV4YjgHmq4vb04J79Rs`)**:
+  - Rebuilt Page 1 (`Start Hub`, `Workspace`, `Projector` across Desktop / iPad / Mobile) and Page 2 (all 12 standalone popovers & modals including Guide, Import Picker, Sheet CRUD, Orbit Quick-Add, and Node Context Menu).
 
 ---
 

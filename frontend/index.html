@@ -518,7 +518,7 @@
                 </div>
                 <div class="setting-row setting-version-row">
                   <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
-                  <span class="version-pill">Idea Orbit v0.15.0</span>
+                  <span class="version-pill">Idea Orbit v0.15.1</span>
                 </div>
               </div>
             </div>
@@ -866,6 +866,18 @@
       <button id="btn-quick-add-ai" class="mini-ghost-btn is-hidden" type="button" data-i18n="quickAddAiBtn">✨ AI 補詞</button>
       <span id="quick-add-feedback" class="quick-add-feedback"></span>
     </div>
+  </div>
+
+  <!-- =========================================================
+       NODE RIGHT-CLICK CONTEXT MENU (右鍵編輯 / 刪除節點詞彙)
+       ========================================================= -->
+  <div id="node-context-menu" class="node-context-menu is-hidden" role="menu">
+    <button id="btn-node-ctx-edit" class="ctx-menu-item" type="button" role="menuitem" data-i18n="nodeCtxEdit">
+      ✎ 編輯詞彙
+    </button>
+    <button id="btn-node-ctx-delete" class="ctx-menu-item is-danger" type="button" role="menuitem" data-i18n="nodeCtxDelete">
+      🗑 刪除此詞
+    </button>
   </div>
 
   <script type="module" src="./js/main.js"></script>

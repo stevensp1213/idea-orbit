@@ -224,6 +224,9 @@ export const MESSAGES = {
     quickAddAiBtn: '✨ AI 補詞',
     quickAddAddedMsg: '已新增「{word}」✓',
     quickAddAiAddedMsg: '✨ 已為此軌道加入 {count} 個新詞！',
+    nodeCtxEdit: '✎ 編輯詞彙',
+    nodeCtxDelete: '🗑 刪除此詞',
+    nodeCtxEditPrompt: '編輯詞彙內容（多語可用 / 分隔）：',
   },
 
   en: {
@@ -444,6 +447,9 @@ export const MESSAGES = {
     quickAddAiBtn: '✨ AI Fill',
     quickAddAddedMsg: 'Added "{word}" ✓',
     quickAddAiAddedMsg: '✨ Added {count} AI words to this track!',
+    nodeCtxEdit: '✎ Edit Word',
+    nodeCtxDelete: '🗑 Delete Word',
+    nodeCtxEditPrompt: 'Edit word (use / to separate translations):',
   },
 
   ja: {
@@ -663,6 +669,9 @@ export const MESSAGES = {
     quickAddAiBtn: '✨ AI 補完',
     quickAddAddedMsg: '「{word}」を追加しました ✓',
     quickAddAiAddedMsg: '✨ この軌道に {count} 語を追加しました！',
+    nodeCtxEdit: '✎ 単語を編集',
+    nodeCtxDelete: '🗑 この単語を削除',
+    nodeCtxEditPrompt: '単語を編集（複数言語は / 区切り）：',
   },
 };
 
