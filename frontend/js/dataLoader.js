@@ -498,3 +498,82 @@ export function deleteSavedProject(id) {
   }
   return next;
 }
+
+export function mergeWordBanks(baseWordBank, incomingWordBank) {
+  const base = JSON.parse(JSON.stringify(baseWordBank || {}));
+  const incoming = validateWordBank(incomingWordBank);
+
+  const langMap = new Map();
+  normalizeLanguages(base.languages).forEach((l) => langMap.set(l.code, { ...l }));
+  incoming.languages.forEach((l) => {
+    if (!langMap.has(l.code)) langMap.set(l.code, { ...l, defaultOn: false });
+  });
+  const mergedLangs = Array.from(langMap.values());
+  const langCodes = mergedLangs.map((l) => l.code);
+
+  const normKey = (name) =>
+    String(name || '')
+      .split('/')[0]
+      .trim()
+      .toLowerCase();
+
+  const itemSig = (item) => {
+    const primaryCode = langCodes[0] || 'ZH';
+    const firstText = String(item?.texts?.[primaryCode] || Object.values(item?.texts || {})[0] || '')
+      .trim()
+      .toLowerCase();
+    const img = String(item?.imageUrl || '').trim().toLowerCase();
+    return `${firstText}::${img}`;
+  };
+
+  let addedRings = 0;
+  let addedItems = 0;
+  const rings = Array.isArray(base.rings) ? base.rings : [];
+
+  incoming.rings.forEach((incRing) => {
+    const incFull = String(incRing.name || '').trim().toLowerCase();
+    const incShort = normKey(incRing.name);
+    const existingRing = rings.find(
+      (r) =>
+        String(r.name || '').trim().toLowerCase() === incFull ||
+        (incShort && normKey(r.name) === incShort)
+    );
+
+    if (existingRing) {
+      const seen = new Set((existingRing.items || []).map(itemSig));
+      incRing.items.forEach((item, idx) => {
+        const sig = itemSig(item);
+        if (seen.has(sig)) return;
+        seen.add(sig);
+        const cloned = JSON.parse(JSON.stringify(item));
+        cloned.id = `${existingRing.id}-m${Date.now()}-${idx}`;
+        existingRing.items.push(cloned);
+        addedItems += 1;
+      });
+    } else {
+      const nextIdx = rings.length;
+      const clonedRing = JSON.parse(JSON.stringify(incRing));
+      clonedRing.id = `ring-merged-${Date.now()}-${nextIdx}`;
+      clonedRing.color = DEFAULT_RING_COLORS[nextIdx % DEFAULT_RING_COLORS.length];
+      clonedRing.radius = 4.2 + nextIdx * 1.65;
+      clonedRing.tiltDeg = DEFAULT_TILT_DEGS[nextIdx % DEFAULT_TILT_DEGS.length];
+      clonedRing.enabledByDefault = nextIdx < 8;
+      rings.push(clonedRing);
+      addedRings += 1;
+      addedItems += clonedRing.items.length;
+    }
+  });
+
+  const mergedPayload = validateWordBank({
+    ...base,
+    meta: {
+      ...(base.meta || {}),
+      name: `${base.meta?.name || '詞庫'} + ${incoming.meta?.name || '匯入'}`,
+      loadedAt: new Date().toISOString(),
+    },
+    languages: mergedLangs,
+    rings,
+  });
+
+  return { wordBank: mergedPayload, addedRings, addedItems };
+}

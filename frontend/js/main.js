@@ -30,6 +30,7 @@ import {
   saveNamedProject,
   deleteSavedProject,
   validateWordBank,
+  mergeWordBanks,
 } from './dataLoader.js';
 import { getUiLang, setUiLang, t, applyUiTranslations } from './i18n.js';
 import { bgmEngine } from './bgmEngine.js';
@@ -48,6 +49,7 @@ const STORAGE_SAVED_KEY = 'idea-orbit-v6-saved';
 const STORAGE_AI_KEY = 'idea-orbit-byok-key';
 const STORAGE_AI_ENABLED_KEY = 'idea-orbit-ai-enabled';
 const STORAGE_SHOW_LEGEND_KEY = 'idea-orbit-show-legend-v1';
+const STORAGE_MAX_NODES_KEY = 'idea-orbit-max-nodes-v1';
 const ACTIVE_TILT_PRESETS = [0, 24, -24, 44, -44, 14, -14, 34];
 
 // =============================
@@ -99,6 +101,7 @@ const btnDockSpin = document.getElementById('btn-dock-spin');
 const toggleNipponCardBtn = document.getElementById('toggle-nippon-card');
 const toggleCatPrefixBtn = document.getElementById('toggle-cat-prefix');
 const toggleRingLegendBtn = document.getElementById('toggle-ring-legend');
+const settingMaxNodesSelect = document.getElementById('setting-max-nodes');
 const btnQuickPrefix = document.getElementById('btn-quick-prefix');
 
 const tabLiveBtn = document.getElementById('tab-live');
@@ -205,6 +208,8 @@ const btnDownloadTemplateCsv = document.getElementById('btn-download-template-cs
 const btnExportXlsx = document.getElementById('btn-export-xlsx');
 const btnExportCsv = document.getElementById('btn-export-csv');
 const btnResetWords = document.getElementById('btn-reset-words');
+const importModeReplaceBtn = document.getElementById('import-mode-replace');
+const importModeMergeBtn = document.getElementById('import-mode-merge');
 const csvFeedback = document.getElementById('csv-feedback');
 
 const uiLangButtons = Array.from(document.querySelectorAll('.ui-lang-btn'));
@@ -242,6 +247,15 @@ const state = {
       return true;
     }
   })(),
+  maxNodesPerRing: (() => {
+    try {
+      const val = Number(localStorage.getItem(STORAGE_MAX_NODES_KEY));
+      return [8, 12, 15].includes(val) ? val : 12;
+    } catch {
+      return 12;
+    }
+  })(),
+  importMode: 'replace', // 'replace' | 'merge'
   rings: [],
   alignedSignature: '',
   savedCombos: [],
@@ -1366,6 +1380,118 @@ function updateRingLockUI(ring) {
   rebuildSliderOrderDOM();
 }
 
+function sampleItemsForRing(items, maxNodes) {
+  const list = Array.isArray(items) ? items : [];
+  if (list.length <= maxNodes) return list;
+  const indices = list.map((_, i) => i);
+  for (let i = indices.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  const picked = indices.slice(0, maxNodes).sort((a, b) => a - b);
+  return picked.map((idx) => list[idx]);
+}
+
+function populateRingNodes(ringObj, radius = ringObj.baseRadius) {
+  ringObj.nodes.forEach((n) => {
+    ringObj.spinGroup.remove(n.mesh);
+    ringObj.spinGroup.remove(n.haloMesh);
+    n.mesh.geometry?.dispose?.();
+    n.mesh.material?.dispose?.();
+    n.haloMesh.geometry?.dispose?.();
+    n.haloMesh.material?.dispose?.();
+    n.labelEl?.remove();
+  });
+
+  const { config: ringConfig, ringIdx = 0, spinGroup } = ringObj;
+  const color = new THREE.Color(ringConfig.color);
+  const displayItems = sampleItemsForRing(ringConfig.items, state.maxNodesPerRing);
+  const count = Math.max(1, displayItems.length);
+
+  ringObj.nodes = displayItems.map((item, nodeIndex) => {
+    const baseAngle = (nodeIndex / count) * Math.PI * 2;
+    const x = Math.sin(baseAngle) * radius;
+    const z = Math.cos(baseAngle) * radius;
+
+    const nodeMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.25, 22, 22),
+      new THREE.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: 0.36,
+        roughness: 0.24,
+        metalness: 0.28,
+      })
+    );
+    nodeMesh.position.set(x, 0, z);
+    spinGroup.add(nodeMesh);
+
+    const haloMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(0.44, 0.024, 12, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 })
+    );
+    haloMesh.rotation.x = Math.PI / 2;
+    haloMesh.position.set(x, 0, z);
+    spinGroup.add(haloMesh);
+
+    const labelEl = document.createElement('button');
+    labelEl.type = 'button';
+    labelEl.className = 'node-label';
+    labelEl.style.setProperty('--ring-color', ringConfig.color);
+    renderNodeLabelContent(labelEl, item, false);
+
+    labelEl.addEventListener('mouseenter', () => {
+      if (state.structureMode !== 'free') return;
+      state.hoveredFreeNode = { ringId: ringConfig.id, nodeIndex };
+      updateFreeAnchorBarUI();
+      refreshFreeConstellation(true);
+    });
+    labelEl.addEventListener('mouseleave', () => {
+      if (state.structureMode !== 'free') return;
+      if (
+        state.hoveredFreeNode &&
+        state.hoveredFreeNode.ringId === ringConfig.id &&
+        state.hoveredFreeNode.nodeIndex === nodeIndex
+      ) {
+        state.hoveredFreeNode = null;
+        updateFreeAnchorBarUI();
+        refreshFreeConstellation(true);
+      }
+    });
+    labelEl.addEventListener('click', (event) => {
+      event.stopPropagation();
+      if (state.structureMode === 'free') {
+        toggleLockFreeAnchor(ringConfig.id, nodeIndex);
+      } else {
+        alignRingNodeToFront(ringObj, nodeIndex);
+      }
+    });
+    labelsLayer.appendChild(labelEl);
+
+    const seed = (ringIdx * 11 + nodeIndex * 7 + 1) * 1.6180339;
+    return {
+      item,
+      baseAngle,
+      orbitTargetLocal: new THREE.Vector3(x, 0, z),
+      mesh: nodeMesh,
+      haloMesh,
+      labelEl,
+      currentScale: 1,
+      drift: {
+        radius: 5.0 + ((ringIdx * 1.35 + (nodeIndex % 3) * 1.8) % 6.8),
+        theta0: (seed * 2.39996) % (Math.PI * 2),
+        phi0: 0.45 + ((seed * 1.13) % 2.1),
+        speedTheta: (0.14 + (nodeIndex % 4) * 0.045) * ((ringIdx + nodeIndex) % 2 === 0 ? 1 : -1),
+        speedPhi: 0.12 + ((ringIdx + 1) % 3) * 0.04,
+        radAmp: 1.1 + (nodeIndex % 3) * 0.45,
+        radFreq: 0.25 + (ringIdx % 4) * 0.07,
+        phase: seed * 3.1,
+      },
+    };
+  });
+  ringObj.alignedIndex = 0;
+}
+
 function applyWordBank(wordBank, restoredSession = null) {
   clearRings();
   state.wordBank = wordBank;
@@ -1428,6 +1554,7 @@ function applyWordBank(wordBank, restoredSession = null) {
 
     const ringObj = {
       config: ringConfig,
+      ringIdx,
       enabled: isEnabled,
       locked: isLocked,
       baseRadius,
@@ -1449,88 +1576,7 @@ function applyWordBank(wordBank, restoredSession = null) {
       sliderWordEl: null,
     };
 
-    const count = ringConfig.items.length;
-    ringObj.nodes = ringConfig.items.map((item, nodeIndex) => {
-      const baseAngle = (nodeIndex / count) * Math.PI * 2;
-      const x = Math.sin(baseAngle) * baseRadius;
-      const z = Math.cos(baseAngle) * baseRadius;
-
-      const nodeMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.25, 22, 22),
-        new THREE.MeshStandardMaterial({
-          color,
-          emissive: color,
-          emissiveIntensity: 0.36,
-          roughness: 0.24,
-          metalness: 0.28,
-        })
-      );
-      nodeMesh.position.set(x, 0, z);
-      spinGroup.add(nodeMesh);
-
-      const haloMesh = new THREE.Mesh(
-        new THREE.TorusGeometry(0.44, 0.024, 12, 32),
-        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 })
-      );
-      haloMesh.rotation.x = Math.PI / 2;
-      haloMesh.position.set(x, 0, z);
-      spinGroup.add(haloMesh);
-
-      const labelEl = document.createElement('button');
-      labelEl.type = 'button';
-      labelEl.className = 'node-label';
-      labelEl.style.setProperty('--ring-color', ringConfig.color);
-      renderNodeLabelContent(labelEl, item, false);
-
-      labelEl.addEventListener('mouseenter', () => {
-        if (state.structureMode !== 'free') return;
-        state.hoveredFreeNode = { ringId: ringConfig.id, nodeIndex };
-        updateFreeAnchorBarUI();
-        refreshFreeConstellation(true);
-      });
-      labelEl.addEventListener('mouseleave', () => {
-        if (state.structureMode !== 'free') return;
-        if (
-          state.hoveredFreeNode &&
-          state.hoveredFreeNode.ringId === ringConfig.id &&
-          state.hoveredFreeNode.nodeIndex === nodeIndex
-        ) {
-          state.hoveredFreeNode = null;
-          updateFreeAnchorBarUI();
-          refreshFreeConstellation(true);
-        }
-      });
-      labelEl.addEventListener('click', (event) => {
-        event.stopPropagation();
-        if (state.structureMode === 'free') {
-          toggleLockFreeAnchor(ringConfig.id, nodeIndex);
-        } else {
-          alignRingNodeToFront(ringObj, nodeIndex);
-        }
-      });
-      labelsLayer.appendChild(labelEl);
-
-      const seed = (ringIdx * 11 + nodeIndex * 7 + 1) * 1.6180339;
-      return {
-        item,
-        baseAngle,
-        orbitTargetLocal: new THREE.Vector3(x, 0, z),
-        mesh: nodeMesh,
-        haloMesh,
-        labelEl,
-        currentScale: 1,
-        drift: {
-          radius: 5.0 + ((ringIdx * 1.35 + (nodeIndex % 3) * 1.8) % 6.8),
-          theta0: (seed * 2.39996) % (Math.PI * 2),
-          phi0: 0.45 + ((seed * 1.13) % 2.1),
-          speedTheta: (0.14 + (nodeIndex % 4) * 0.045) * ((ringIdx + nodeIndex) % 2 === 0 ? 1 : -1),
-          speedPhi: 0.12 + ((ringIdx + 1) % 3) * 0.04,
-          radAmp: 1.1 + (nodeIndex % 3) * 0.45,
-          radFreq: 0.25 + (ringIdx % 4) * 0.07,
-          phase: seed * 3.1,
-        },
-      };
-    });
+    populateRingNodes(ringObj, baseRadius);
 
     const uiLang = getUiLang();
     const localizedShort = getLocalizedRingLabel(ringConfig, uiLang);
@@ -2305,6 +2351,17 @@ function handleSpinAction() {
   const spinCandidates = getEnabledRings().filter((r) => !r.locked);
   if (spinCandidates.length === 0) return;
 
+  let resampledAny = false;
+  spinCandidates.forEach((ring) => {
+    if (ring.config.items.length > state.maxNodesPerRing) {
+      populateRingNodes(ring, ring.currentRadius);
+      resampledAny = true;
+    }
+  });
+  if (resampledAny) {
+    rebuildActiveRingLayout();
+  }
+
   const now = performance.now();
   spinCandidates.forEach((ring, orderIdx) => {
     const n = ring.nodes.length;
@@ -2722,7 +2779,9 @@ function enterWorkspace(wordBank, restoredSession = null) {
   applyRingLegendVisibility(state.showRingLegend);
   setStructureMode(state.structureMode, true);
   closeAllDockPopovers();
-  setCombosCardVisible(window.innerWidth >= 1024);
+  combosPinned = window.innerWidth >= 1024;
+  setCombosCardVisible(combosPinned);
+  if (settingMaxNodesSelect) settingMaxNodesSelect.value = String(state.maxNodesPerRing);
 
   // 關鍵：切換至可見後立刻重算畫布長寬，避免 WebGL Canvas 停在 0x0
   requestAnimationFrame(() => {
@@ -3388,11 +3447,19 @@ Object.entries(DOCK_POPOVERS).forEach(([key, entry]) => {
   }
 });
 
+let combosPinned = window.innerWidth >= 1024;
+let combosCloseTimer = null;
+
 function setCombosCardVisible(visible) {
   if (!floatingCombosCard) return;
+  if (combosCloseTimer) {
+    clearTimeout(combosCloseTimer);
+    combosCloseTimer = null;
+  }
   floatingCombosCard.classList.toggle('is-hidden', !visible);
   if (btnDockCombos) {
     btnDockCombos.classList.toggle('is-active', visible);
+    btnDockCombos.classList.toggle('is-open', visible && combosPinned);
     btnDockCombos.setAttribute('aria-expanded', String(visible));
   }
 }
@@ -3401,15 +3468,46 @@ if (btnDockCombos) {
   btnDockCombos.addEventListener('click', (e) => {
     e.stopPropagation();
     const currentlyHidden = floatingCombosCard?.classList.contains('is-hidden');
-    if (currentlyHidden && window.innerWidth < 1024) {
-      closeAllDockPopovers();
+    if (!currentlyHidden && combosPinned) {
+      combosPinned = false;
+      setCombosCardVisible(false);
+    } else {
+      combosPinned = true;
+      if (window.innerWidth < 1024) closeAllDockPopovers();
+      setCombosCardVisible(true);
     }
-    setCombosCardVisible(Boolean(currentlyHidden));
   });
 }
 
+if (supportsHoverPointer && dockWrapCombos && floatingCombosCard) {
+  const showCombosOnHover = () => {
+    if (combosCloseTimer) {
+      clearTimeout(combosCloseTimer);
+      combosCloseTimer = null;
+    }
+    if (!pinnedDockKey) closeAllDockPopovers();
+    setCombosCardVisible(true);
+  };
+  const scheduleHideCombos = () => {
+    if (combosPinned) return;
+    if (combosCloseTimer) clearTimeout(combosCloseTimer);
+    combosCloseTimer = setTimeout(() => {
+      if (combosPinned) return;
+      if (dockWrapCombos.matches(':hover') || floatingCombosCard.matches(':hover')) return;
+      setCombosCardVisible(false);
+    }, 240);
+  };
+  dockWrapCombos.addEventListener('mouseenter', showCombosOnHover);
+  floatingCombosCard.addEventListener('mouseenter', showCombosOnHover);
+  dockWrapCombos.addEventListener('mouseleave', scheduleHideCombos);
+  floatingCombosCard.addEventListener('mouseleave', scheduleHideCombos);
+}
+
 if (btnCloseCombosPanel) {
-  btnCloseCombosPanel.addEventListener('click', () => setCombosCardVisible(false));
+  btnCloseCombosPanel.addEventListener('click', () => {
+    combosPinned = false;
+    setCombosCardVisible(false);
+  });
 }
 
 function applyRingLegendVisibility(show) {
@@ -3482,6 +3580,23 @@ if (limitSelect) {
   limitSelect.addEventListener('change', () => {
     state.cardLimit = Math.max(1, Math.min(6, Number(limitSelect.value) || 3));
     renderCards();
+  });
+}
+
+if (settingMaxNodesSelect) {
+  settingMaxNodesSelect.value = String(state.maxNodesPerRing);
+  settingMaxNodesSelect.addEventListener('change', () => {
+    const nextMax = Number(settingMaxNodesSelect.value);
+    state.maxNodesPerRing = [8, 12, 15].includes(nextMax) ? nextMax : 12;
+    try {
+      localStorage.setItem(STORAGE_MAX_NODES_KEY, String(state.maxNodesPerRing));
+    } catch {
+      // ignore
+    }
+    if (state.wordBank) {
+      applyWordBank(state.wordBank, loadWorkspaceSession());
+      persistSessionSnapshot();
+    }
   });
 }
 
@@ -3670,6 +3785,15 @@ if (btnDownloadTemplateCsv) {
   });
 }
 
+function setImportMode(mode) {
+  state.importMode = mode === 'merge' ? 'merge' : 'replace';
+  if (importModeReplaceBtn) importModeReplaceBtn.classList.toggle('is-active', state.importMode === 'replace');
+  if (importModeMergeBtn) importModeMergeBtn.classList.toggle('is-active', state.importMode === 'merge');
+}
+
+if (importModeReplaceBtn) importModeReplaceBtn.addEventListener('click', () => setImportMode('replace'));
+if (importModeMergeBtn) importModeMergeBtn.addEventListener('click', () => setImportMode('merge'));
+
 workspaceFileInput.addEventListener('change', async (event) => {
   const file = event.target.files?.[0];
   event.target.value = '';
@@ -3677,8 +3801,14 @@ workspaceFileInput.addEventListener('change', async (event) => {
   csvFeedback.textContent = '…';
   try {
     const wb = await uploadWordBankFile(file);
-    applyWordBank(wb, null);
-    csvFeedback.textContent = `${wb.meta.name} (${wb.rings.length})`;
+    if (state.importMode === 'merge' && state.wordBank) {
+      const res = mergeWordBanks(state.wordBank, wb);
+      applyWordBank(res.wordBank, loadWorkspaceSession());
+      csvFeedback.textContent = t('mergeSuccessMsg', { rings: res.addedRings, items: res.addedItems });
+    } else {
+      applyWordBank(wb, null);
+      csvFeedback.textContent = `${wb.meta.name} (${wb.rings.length})`;
+    }
     persistSessionSnapshot();
   } catch (err) {
     csvFeedback.textContent = err.message;
@@ -3690,8 +3820,14 @@ btnLoadCsv.addEventListener('click', async () => {
   csvFeedback.textContent = '…';
   try {
     const wb = await loadGoogleSheetCSV(url);
-    applyWordBank(wb, null);
-    csvFeedback.textContent = `${wb.rings.length}`;
+    if (state.importMode === 'merge' && state.wordBank) {
+      const res = mergeWordBanks(state.wordBank, wb);
+      applyWordBank(res.wordBank, loadWorkspaceSession());
+      csvFeedback.textContent = t('mergeSuccessMsg', { rings: res.addedRings, items: res.addedItems });
+    } else {
+      applyWordBank(wb, null);
+      csvFeedback.textContent = `${wb.rings.length}`;
+    }
     persistSessionSnapshot();
   } catch (err) {
     csvFeedback.textContent = err.message;
@@ -3849,7 +3985,8 @@ function animate(now) {
 function openSheetModal() {
   if (!state.wordBank) return;
   state.sheetDraft = JSON.parse(JSON.stringify(state.wordBank));
-  state.activeSheetTab = '__LANG__';
+  const groups = getSheetGroupsFromDraft();
+  state.activeSheetTab = groups[0] || '__LANG__';
   sheetModalFeedback.textContent = '';
   renderSheetModal();
   sheetModal.classList.remove('is-hidden');
@@ -3872,14 +4009,45 @@ function getSheetGroupsFromDraft() {
   return groups;
 }
 
+function insertSheetRowAt(insertIdx = null, focusCol = 0) {
+  if (!state.sheetDraft) return;
+  if (state.activeSheetTab === '__LANG__') {
+    const langs = state.sheetDraft.languages;
+    const pos = insertIdx === null ? langs.length : Math.min(Math.max(0, insertIdx), langs.length);
+    langs.splice(pos, 0, { code: 'NEW', label: 'New', defaultOn: false });
+    renderSheetModal();
+    const targetInput = sheetGridTable.querySelector(`input[data-lang-row="${pos}"]`);
+    targetInput?.focus();
+    return;
+  }
+
+  const groupRings = state.sheetDraft.rings.filter((r) => (r.group || '核心維度') === state.activeSheetTab);
+  const langCodes = (state.sheetDraft.languages || []).map((l) => l.code);
+  const maxRows = Math.max(1, ...groupRings.map((r) => r.items.length));
+  const pos = insertIdx === null ? maxRows : Math.min(Math.max(0, insertIdx), maxRows);
+  const blankTexts = Object.fromEntries(langCodes.map((c) => [c, '']));
+
+  groupRings.forEach((r, idx) => {
+    while (r.items.length < pos) {
+      r.items.push({ id: `pad-${Date.now()}-${idx}-${r.items.length}`, texts: { ...blankTexts } });
+    }
+    r.items.splice(pos, 0, { id: `add-${Date.now()}-${idx}`, texts: { ...blankTexts } });
+  });
+  renderSheetModal();
+  const focusInput =
+    sheetGridTable.querySelector(`input[data-row="${pos}"][data-col="${focusCol}"]`) ||
+    sheetGridTable.querySelector(`input[data-row="${pos}"]`);
+  focusInput?.focus();
+}
+
 function renderSheetModal() {
   if (!state.sheetDraft) return;
   const groups = getSheetGroupsFromDraft();
 
   sheetModalTabs.innerHTML = '';
   const allTabs = [
-    { id: '__LANG__', label: '_Languages' },
     ...groups.map((g) => ({ id: g, label: g })),
+    { id: '__LANG__', label: '_Languages' },
   ];
   allTabs.forEach((tab) => {
     const btn = document.createElement('button');
@@ -3897,13 +4065,14 @@ function renderSheetModal() {
     const langs = state.sheetDraft.languages || [];
     let html = '<thead><tr><th class="row-num-col">#</th><th>Code</th><th>Label</th><th>DefaultOn</th></tr></thead><tbody>';
     langs.forEach((lang, rIdx) => {
-      html += `<tr>
+      html += `<tr data-row-idx="${rIdx}">
         <td class="row-num-col">${rIdx + 1}</td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="code" value="${escapeHtml(lang.code)}" /></td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="label" value="${escapeHtml(lang.label)}" /></td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="defaultOn" value="${lang.defaultOn ? 'TRUE' : 'FALSE'}" /></td>
       </tr>`;
     });
+    html += `<tr class="sheet-add-ghost-row"><td colspan="4">${escapeHtml(t('sheetDblClickHint'))}</td></tr>`;
     html += '</tbody>';
     sheetGridTable.innerHTML = html;
 
@@ -3920,6 +4089,10 @@ function renderSheetModal() {
         }
       });
     });
+    sheetGridTable.querySelectorAll('tbody tr[data-row-idx]').forEach((tr) => {
+      tr.addEventListener('dblclick', () => insertSheetRowAt(Number(tr.dataset.rowIdx) + 1));
+    });
+    sheetGridTable.querySelector('.sheet-add-ghost-row')?.addEventListener('dblclick', () => insertSheetRowAt(null));
     return;
   }
 
@@ -3935,16 +4108,20 @@ function renderSheetModal() {
   html += '</tr></thead><tbody>';
 
   for (let rowIdx = 0; rowIdx < maxRows; rowIdx += 1) {
-    html += `<tr><td class="row-num-col">${rowIdx + 1}</td>`;
+    html += `<tr data-row-idx="${rowIdx}"><td class="row-num-col">${rowIdx + 1}</td>`;
     groupRings.forEach((r, colIdx) => {
       const item = r.items[rowIdx];
-      const cellVal = item
+      let cellVal = item
         ? langCodes.map((c) => item.texts?.[c] || '').filter(Boolean).join(' / ')
         : '';
+      if (item?.imageUrl) {
+        cellVal = cellVal ? `${cellVal} / IMG:${item.imageUrl}` : `IMG:${item.imageUrl}`;
+      }
       html += `<td><input class="sheet-cell-input" data-col="${colIdx}" data-row="${rowIdx}" value="${escapeHtml(cellVal)}" /></td>`;
     });
     html += '</tr>';
   }
+  html += `<tr class="sheet-add-ghost-row"><td colspan="${groupRings.length + 1}">${escapeHtml(t('sheetDblClickHint'))}</td></tr>`;
   html += '</tbody>';
   sheetGridTable.innerHTML = html;
 
@@ -3954,18 +4131,38 @@ function renderSheetModal() {
       const rowIdx = Number(inp.dataset.row);
       const targetRing = groupRings[colIdx];
       if (!targetRing) return;
-      const parts = inp.value.split(/\s*[\/|｜]\s*/).map((p) => p.trim()).filter(Boolean);
+      const rawParts = inp.value.split(/\s*[\/|｜]\s*/).map((p) => p.trim()).filter(Boolean);
+      let imageUrl = '';
+      const wordParts = [];
+      rawParts.forEach((p) => {
+        if (/^IMG\s*:/i.test(p)) imageUrl = p.replace(/^IMG\s*:\s*/i, '').trim();
+        else wordParts.push(p);
+      });
       const texts = {};
       langCodes.forEach((code, i) => {
-        texts[code] = parts[i] || parts[0] || '';
+        texts[code] = wordParts[i] || wordParts[0] || '';
       });
       if (!targetRing.items[rowIdx]) {
         targetRing.items[rowIdx] = { id: `edit-${Date.now()}-${rowIdx}`, texts };
       } else {
         targetRing.items[rowIdx].texts = texts;
       }
+      if (imageUrl) targetRing.items[rowIdx].imageUrl = imageUrl;
+      else if (targetRing.items[rowIdx].imageUrl) delete targetRing.items[rowIdx].imageUrl;
+    });
+
+    inp.addEventListener('keydown', (ke) => {
+      if (ke.key === 'Enter' && Number(inp.dataset.row) === maxRows - 1) {
+        ke.preventDefault();
+        insertSheetRowAt(maxRows, Number(inp.dataset.col) || 0);
+      }
     });
   });
+
+  sheetGridTable.querySelectorAll('tbody tr[data-row-idx]').forEach((tr) => {
+    tr.addEventListener('dblclick', () => insertSheetRowAt(Number(tr.dataset.rowIdx) + 1, 0));
+  });
+  sheetGridTable.querySelector('.sheet-add-ghost-row')?.addEventListener('dblclick', () => insertSheetRowAt(null, 0));
 }
 
 btnOpenSheetModal.addEventListener('click', openSheetModal);
@@ -3974,20 +4171,7 @@ sheetModal.addEventListener('click', (e) => {
   if (e.target === sheetModal) closeSheetModal();
 });
 
-btnSheetAddRow.addEventListener('click', () => {
-  if (!state.sheetDraft) return;
-  if (state.activeSheetTab === '__LANG__') {
-    state.sheetDraft.languages.push({ code: 'NEW', label: 'New', defaultOn: false });
-  } else {
-    const groupRings = state.sheetDraft.rings.filter((r) => (r.group || '核心維度') === state.activeSheetTab);
-    const langCodes = (state.sheetDraft.languages || []).map((l) => l.code);
-    const blankTexts = Object.fromEntries(langCodes.map((c) => [c, '']));
-    groupRings.forEach((r, idx) => {
-      r.items.push({ id: `add-${Date.now()}-${idx}`, texts: { ...blankTexts } });
-    });
-  }
-  renderSheetModal();
-});
+btnSheetAddRow.addEventListener('click', () => insertSheetRowAt(null, 0));
 
 btnSheetApply.addEventListener('click', () => {
   if (!state.sheetDraft) return;

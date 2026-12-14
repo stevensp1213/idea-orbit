@@ -441,7 +441,10 @@ def parse_csv_bytes(data: bytes, filename: str = "uploaded.csv") -> dict:
 
 
 def _sanitize_sheet_name(raw_name: str, existing: set[str]) -> str:
-    cleaned = re.sub(r"[\\/?*\[\]:]", "_", (raw_name or "分類詞庫").strip())
+    raw = (raw_name or "分類詞庫").strip()
+    if "/" in raw:
+        raw = raw.split("/")[0].strip() or raw
+    cleaned = re.sub(r"[\\/?*\[\]:]", "_", raw)
     cleaned = (cleaned or "分類詞庫")[:31]
     candidate = cleaned
     counter = 2
@@ -630,8 +633,8 @@ def build_xlsx_bytes(word_bank: dict) -> bytes:
     used_names.add("_Languages")
     sheets_payload.append(("_Languages", lang_rows, [22, 26, 24]))
 
-    used_names.add("_Guide_使用說明")
-    sheets_payload.append(("_Guide_使用說明", _build_guide_rows(), [28, 56, 56, 56]))
+    used_names.add("_Guide")
+    sheets_payload.append(("_Guide", _build_guide_rows(), [28, 56, 56, 56]))
 
     # 封裝為完整 OOXML .xlsx ZIP（含表頭深靛藍底色 + 格線邊框 + 斑馬紋）
     buf = io.BytesIO()

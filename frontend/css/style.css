@@ -2868,6 +2868,31 @@ body.is-projector-mode .stage-pane {
   color: #94a3b8;
 }
 
+.import-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.sheet-add-ghost-row td {
+  text-align: center;
+  padding: 9px 12px;
+  border: 1px dashed rgba(165, 154, 202, 0.36);
+  color: #94a3b8;
+  font-size: 11.5px;
+  cursor: pointer;
+  background: rgba(15, 23, 42, 0.4);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.sheet-add-ghost-row:hover td {
+  background: rgba(99, 102, 241, 0.16);
+  color: #e2e8f0;
+  border-color: #a59aca;
+}
+
 /* Spreadsheet Grid Viewer & Editor Modal */
 .sheet-modal-backdrop {
   position: fixed;

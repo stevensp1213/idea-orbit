@@ -1,6 +1,22 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.13.2` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.14.0` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.14.0] — 2026-12-14 (Hover `Combos`, Sheet Double-Click Insert, Merge Import, Per-Ring Random Sampling & Clean Excel Tabs)
+
+### New Features & Fixes
+- **Hover-to-Peek + Click-to-Pin on `✦ Combos`**:
+  - Hovering over `#btn-dock-combos` or `#floating-combos-card` on desktop now opens the floating combos panel seamlessly (matching `Topic`, `Orbits`, and `Settings`), while clicking pins/unpins it.
+- **Double-Click Row Creation & Data-First Sheet Tabs**:
+  - Updated `#sheet-modal` so data tabs appear first and `_Languages` last (matching exported `.xlsx` sheets), and added double-click-anywhere (plus bottom ghost row & last-row `Enter`) row insertion with automatic input focus and `IMG:` preservation.
+- **Replace vs. Append & Merge Word Bank Import (`mergeWordBanks`)**:
+  - Added an **Import Mode** segmented toggle (`Replace (New)` vs. `Append & Merge`) in `#io-modal` so uploaded `.xlsx`/`.csv` files or Google Sheets can either replace the workspace or merge cleanly into existing/new categories without duplicates.
+- **Per-Ring Display Limit (`8 / 12 / 15`) with Random Sampling**:
+  - Added **`Max Words / Ring`** in `⚙` Settings (default `12`, selectable `8 / 12 / 15`). Keeps the full underlying word bank intact for editing and export while randomly sampling up to the chosen limit onto each 3D orbit (and re-sampling on Spin).
+- **Unified Clean Excel Tab Naming**:
+  - Simplified exported & template `.xlsx` tab names in `backend/xlsx_service.py` to clean primary titles (`核心維度`, `質感風格`, `視角時空`, `_Languages`, `_Guide`) across both templates and exports.
 
 ---
 

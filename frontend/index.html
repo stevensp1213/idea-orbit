@@ -415,6 +415,14 @@
                   <button id="toggle-ring-legend" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
                 </div>
                 <div class="setting-row">
+                  <span class="setting-label" data-i18n="settingMaxNodes">每圈顯示上限</span>
+                  <select id="setting-max-nodes" class="setting-select">
+                    <option value="8">8</option>
+                    <option value="12" selected>12</option>
+                    <option value="15">15</option>
+                  </select>
+                </div>
+                <div class="setting-row">
                   <span class="setting-label" data-i18n="settingBgMode">背景動態特效</span>
                   <select id="setting-bg-select" class="setting-select">
                     <option value="off" data-i18n="bgOff">純淨關閉</option>
@@ -483,7 +491,7 @@
                 </div>
                 <div class="setting-row setting-version-row">
                   <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
-                  <span class="version-pill">Idea Orbit v0.13.2</span>
+                  <span class="version-pill">Idea Orbit v0.14.0</span>
                 </div>
               </div>
             </div>
@@ -656,6 +664,13 @@
 
         <section class="io-modal-section">
           <h3 class="io-sec-heading" data-i18n="ioImportSection">3. 匯入外部詞庫（Excel / Google Sheet / Numbers）</h3>
+          <div class="import-mode-row">
+            <span class="setting-label" data-i18n="importModeLabel">匯入方式</span>
+            <div class="mini-seg-group" role="group" aria-label="Import Mode">
+              <button id="import-mode-replace" type="button" class="mini-ui-btn is-active" data-i18n="importReplace">開新詞庫（取代）</button>
+              <button id="import-mode-merge" type="button" class="mini-ui-btn" data-i18n="importMerge">追加合併</button>
+            </div>
+          </div>
           <div class="csv-drawer-body">
             <label class="inline-upload-btn">
               <input id="workspace-file-input" type="file" accept=".xlsx,.csv,.numbers" />
