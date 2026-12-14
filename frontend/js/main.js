@@ -135,7 +135,9 @@ const projectorSettingsPopover = document.getElementById('projector-settings-pop
 const toggleProjCallout = document.getElementById('toggle-proj-callout');
 const toggleProjCompact = document.getElementById('toggle-proj-compact');
 const projModeSelect = document.getElementById('proj-mode-select');
-const toggleProjAnim = document.getElementById('toggle-proj-anim');
+const projPauseAnim = document.getElementById('proj-pause-anim');
+const projSpeedSlider = document.getElementById('proj-speed-slider');
+const projSpeedValue = document.getElementById('proj-speed-value');
 const projBgSelect = document.getElementById('proj-bg-select');
 const projBgmSelect = document.getElementById('proj-bgm-select');
 const btnSaveProject = document.getElementById('btn-save-project');
@@ -2674,7 +2676,6 @@ function applySystemUiLanguage(lang) {
   if (toggleAiEnabled) toggleAiEnabled.textContent = state.aiEnabled ? t('onLabel') : t('offLabel');
   if (toggleProjCallout) toggleProjCallout.textContent = state.projShowCallout ? t('onLabel') : t('offLabel');
   if (toggleProjCompact) toggleProjCompact.textContent = state.projCompact ? t('onLabel') : t('offLabel');
-  if (toggleProjAnim) toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
   syncMotionControlUI();
   setStructureMode(state.structureMode, false);
   setBgMode(state.bgMode);
@@ -2898,14 +2899,34 @@ structModeButtons.forEach((btn) => {
   btn.addEventListener('click', () => setStructureMode(btn.dataset.mode, true));
 });
 
+function syncSpeedDisplay(speed, hitDetent = Math.abs(speed - 1.0) <= 0.01) {
+  state.freeDriftSpeed = speed;
+  const labelText = `${speed.toFixed(1)}x`;
+  if (freeSpeedSlider) freeSpeedSlider.value = String(speed);
+  if (freeSpeedValue) {
+    freeSpeedValue.textContent = labelText;
+    freeSpeedValue.classList.toggle('is-detent', hitDetent);
+  }
+  if (projSpeedSlider) projSpeedSlider.value = String(speed);
+  if (projSpeedValue) {
+    projSpeedValue.textContent = labelText;
+    projSpeedValue.classList.toggle('is-detent', hitDetent);
+  }
+}
+
 function syncMotionControlUI() {
-  if (!btnPauseDrift) return;
-  if (state.structureMode === 'free') {
-    btnPauseDrift.classList.toggle('is-active', state.freeDriftPaused);
-    btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
-  } else {
-    btnPauseDrift.classList.toggle('is-active', state.orbitAnimPlaying);
-    btnPauseDrift.textContent = state.orbitAnimPlaying ? t('pauseAnim') : t('playAnim');
+  if (btnPauseDrift) {
+    if (state.structureMode === 'free') {
+      btnPauseDrift.classList.toggle('is-active', state.freeDriftPaused);
+      btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
+    } else {
+      btnPauseDrift.classList.toggle('is-active', state.orbitAnimPlaying);
+      btnPauseDrift.textContent = state.orbitAnimPlaying ? t('pauseAnim') : t('playAnim');
+    }
+  }
+  if (projPauseAnim) {
+    projPauseAnim.classList.toggle('is-active', !state.projAnimate);
+    projPauseAnim.textContent = state.projAnimate ? t('pauseDrift') : t('resumeDrift');
   }
 }
 
@@ -2913,22 +2934,12 @@ btnPauseDrift.addEventListener('click', () => {
   if (state.structureMode === 'free') {
     state.freeDriftPaused = !state.freeDriftPaused;
     if (!state.freeDriftPaused && state.freeDriftSpeed === 0) {
-      state.freeDriftSpeed = 1.0;
-      if (freeSpeedSlider) freeSpeedSlider.value = '1.0';
-      if (freeSpeedValue) {
-        freeSpeedValue.textContent = '1.0x';
-        freeSpeedValue.classList.add('is-detent');
-      }
+      syncSpeedDisplay(1.0, true);
     }
   } else {
     state.orbitAnimPlaying = !state.orbitAnimPlaying;
     if (state.orbitAnimPlaying && state.freeDriftSpeed === 0) {
-      state.freeDriftSpeed = 1.0;
-      if (freeSpeedSlider) freeSpeedSlider.value = '1.0';
-      if (freeSpeedValue) {
-        freeSpeedValue.textContent = '1.0x';
-        freeSpeedValue.classList.add('is-detent');
-      }
+      syncSpeedDisplay(1.0, true);
     }
   }
   syncMotionControlUI();
@@ -2938,20 +2949,15 @@ if (freeSpeedSlider) {
   freeSpeedSlider.addEventListener('input', () => {
     let speed = Number(freeSpeedSlider.value);
     const hitDetent = Math.abs(speed - 1.0) <= 0.08;
-    if (hitDetent) {
-      speed = 1.0;
-      freeSpeedSlider.value = '1.0';
-    }
-    state.freeDriftSpeed = speed;
-    if (freeSpeedValue) {
-      freeSpeedValue.textContent = `${speed.toFixed(1)}x`;
-      freeSpeedValue.classList.toggle('is-detent', hitDetent);
-    }
+    if (hitDetent) speed = 1.0;
+    syncSpeedDisplay(speed, hitDetent);
     if (speed === 0) {
       if (state.structureMode === 'free') state.freeDriftPaused = true;
       else state.orbitAnimPlaying = false;
-    } else if (state.structureMode === 'free' && state.freeDriftPaused) {
+    } else if (state.structureMode === 'free') {
       state.freeDriftPaused = false;
+    } else {
+      state.orbitAnimPlaying = true;
     }
     syncMotionControlUI();
   });
@@ -3087,11 +3093,7 @@ function enterProjectorMode() {
   if (projModeSelect) {
     projModeSelect.value = state.structureMode;
   }
-  if (toggleProjAnim) {
-    toggleProjAnim.classList.toggle('is-on', state.projAnimate);
-    toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
-    toggleProjAnim.setAttribute('aria-pressed', String(state.projAnimate));
-  }
+  syncSpeedDisplay(state.freeDriftSpeed, Math.abs(state.freeDriftSpeed - 1.0) <= 0.01);
   setStructureMode(state.structureMode, false);
   try {
     document.documentElement.requestFullscreen?.().catch(() => {});
@@ -3146,12 +3148,24 @@ if (projModeSelect) {
   });
 }
 
-if (toggleProjAnim) {
-  toggleProjAnim.addEventListener('click', () => {
+if (projPauseAnim) {
+  projPauseAnim.addEventListener('click', () => {
     state.projAnimate = !state.projAnimate;
-    toggleProjAnim.classList.toggle('is-on', state.projAnimate);
-    toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
-    toggleProjAnim.setAttribute('aria-pressed', String(state.projAnimate));
+    if (state.projAnimate && state.freeDriftSpeed === 0) {
+      syncSpeedDisplay(1.0, true);
+    }
+    syncMotionControlUI();
+  });
+}
+
+if (projSpeedSlider) {
+  projSpeedSlider.addEventListener('input', () => {
+    let speed = Number(projSpeedSlider.value);
+    const hitDetent = Math.abs(speed - 1.0) <= 0.08;
+    if (hitDetent) speed = 1.0;
+    syncSpeedDisplay(speed, hitDetent);
+    state.projAnimate = speed > 0;
+    syncMotionControlUI();
   });
 }
 

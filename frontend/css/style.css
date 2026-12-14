@@ -2317,9 +2317,21 @@ select option {
 .projector-settings-popover {
   bottom: calc(100% + 8px);
   right: 0;
-  min-width: 228px;
+  min-width: 248px;
   padding: 10px 12px;
-  gap: 7px;
+  gap: 8px;
+}
+
+.proj-anim-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.proj-anim-bar {
+  width: 100%;
+  justify-content: space-between;
+  padding: 5px 8px;
 }
 
 .projector-launch-btn {

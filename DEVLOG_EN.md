@@ -1,6 +1,16 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.13.0` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.13.1` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.13.1] — 2026-12-14 (Normal Mode Speed Slider Fix & Embedded Speed Bar in Projector Settings)
+
+### Fixes
+- **Activated Speed Slider Across All Normal Workspace Modes (`3D Orbit` & `Flat Orbit`)**:
+  - Fixed `#free-speed-slider` so dragging above `0.0x` automatically sets `state.orbitAnimPlaying = true` in `3d`/`flat` modes (and `false` when dragged to `0.0x`), matching `Free Drift` behavior seamlessly.
+- **Full Play/Pause + Speed Bar Inside Projector Mode Settings**:
+  - Upgraded the Projector `⚙` settings popover from a simple on/off switch to an embedded control bar (`#proj-pause-anim`, `#proj-speed-slider`, `#proj-speed-value`) synced bi-directionally with workspace speed controls via `syncSpeedDisplay()`.
 
 ---
 

@@ -199,9 +199,23 @@
                 <option value="free" data-i18n="modeFree">✧ 自由浮游</option>
               </select>
             </div>
-            <div class="setting-row">
+            <div class="setting-row proj-anim-row">
               <span class="setting-label" data-i18n="projSettingAnim">動態運轉動畫</span>
-              <button id="toggle-proj-anim" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
+              <div class="free-drift-controls proj-anim-bar">
+                <button id="proj-pause-anim" class="free-ctrl-pause" type="button" data-i18n="pauseDrift">⏸ 暫停</button>
+                <input
+                  id="proj-speed-slider"
+                  class="free-speed-slider"
+                  type="range"
+                  min="0"
+                  max="2.5"
+                  step="0.1"
+                  value="1.0"
+                  list="free-speed-ticks"
+                  aria-label="Projector Speed"
+                />
+                <span id="proj-speed-value" class="free-speed-value">1.0x</span>
+              </div>
             </div>
             <div class="setting-row">
               <span class="setting-label" data-i18n="projSettingCallout">顯示浮動清單</span>
@@ -469,7 +483,7 @@
                 </div>
                 <div class="setting-row setting-version-row">
                   <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
-                  <span class="version-pill">Idea Orbit v0.13.0</span>
+                  <span class="version-pill">Idea Orbit v0.13.1</span>
                 </div>
               </div>
             </div>
