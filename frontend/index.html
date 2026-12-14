@@ -44,6 +44,11 @@
             </div>
           </div>
 
+          <button id="btn-start-guide" class="google-hook-pill" type="button" data-i18n-title="guideBtnTitle">
+            <span>📖</span>
+            <span data-i18n="guideBtn">使用教學</span>
+          </button>
+
           <button id="btn-google-hook" class="google-hook-pill" type="button" data-i18n-title="googleHookHint">
             <span class="google-g">G</span>
             <span data-i18n="googleHook">Google 同步（預留）</span>
@@ -120,8 +125,14 @@
 
         <div class="sources-grid">
           <div class="source-card">
-            <h3 data-i18n="srcDefaultTitle">內建五大維度範本</h3>
-            <p data-i18n="srcDefaultDesc">包含物象靈感、使用情境、互動動作、質感工藝、情緒風格（支援中／日／英）。</p>
+            <h3 data-i18n="srcDefaultTitle">內建靈感範本</h3>
+            <p data-i18n="srcDefaultDesc">提供繁中、日文、英文純單語及三語混合共 4 種預設結構，開箱即用。</p>
+            <div id="start-template-presets" class="preset-seg-grid" role="group" aria-label="Template Language Preset">
+              <button type="button" class="preset-pill-btn is-active" data-preset="zh" data-i18n="presetZh">繁體中文</button>
+              <button type="button" class="preset-pill-btn" data-preset="ja" data-i18n="presetJa">日本語</button>
+              <button type="button" class="preset-pill-btn" data-preset="en" data-i18n="presetEn">English</button>
+              <button type="button" class="preset-pill-btn" data-preset="multi" data-i18n="presetMulti">中/日/英 混合</button>
+            </div>
             <div class="source-card-actions">
               <button id="btn-start-default" class="primary-cta-btn" type="button" data-i18n="srcDefaultBtn">
                 直接開始
@@ -129,10 +140,10 @@
             </div>
             <div class="template-triple-row">
               <button id="btn-start-download-template" class="mini-ghost-btn" type="button" data-i18n="srcTemplateBtn">
-                Excel / Numbers (.xlsx)
+                下載通用表格 (.xlsx)
               </button>
               <button id="btn-start-download-csv" class="mini-ghost-btn" type="button" data-i18n="srcTemplateSheetBtn">
-                Google Sheet / CSV (.csv)
+                CSV (.csv)
               </button>
             </div>
           </div>
@@ -345,6 +356,16 @@
                   </div>
 
                   <div id="word-lang-switcher" class="lang-switcher lang-switcher-inline" role="group" aria-label="詞庫語言複選"></div>
+                  <div class="orbit-search-row">
+                    <input
+                      id="orbit-search-input"
+                      class="orbit-search-input"
+                      type="search"
+                      data-i18n-placeholder="orbitSearchPlaceholder"
+                      placeholder="搜尋分類或詞彙…"
+                      autocomplete="off"
+                    />
+                  </div>
                   <div id="category-group-tabs" class="category-group-tabs is-hidden" aria-label="分頁群組篩選"></div>
                   <div id="category-toggles" class="category-toggles" aria-label="勾選啟用的種類"></div>
 
@@ -388,7 +409,13 @@
               </button>
             </div>
 
-            <!-- 4. 設定 -->
+            <!-- 4. 使用教學 ＋ 設定 -->
+            <div class="dock-item-wrap">
+              <button id="btn-workspace-guide" class="dock-icon-btn dock-icon-only" type="button" data-i18n-title="guideBtn" title="使用教學">
+                <span aria-hidden="true">?</span>
+              </button>
+            </div>
+
             <div id="dock-wrap-settings" class="dock-item-wrap">
               <button id="btn-toggle-settings" class="dock-icon-btn dock-icon-only" type="button" aria-expanded="false" title="Settings">
                 <span aria-hidden="true">⚙</span>
@@ -491,7 +518,7 @@
                 </div>
                 <div class="setting-row setting-version-row">
                   <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
-                  <span class="version-pill">Idea Orbit v0.14.0</span>
+                  <span class="version-pill">Idea Orbit v0.15.0</span>
                 </div>
               </div>
             </div>
@@ -688,7 +715,7 @@
               <button id="btn-reset-words" class="mini-ghost-btn" type="button" data-i18n="resetDefaultBtn">還原預設詞庫</button>
             </div>
             <p id="csv-feedback" class="csv-feedback" data-i18n="csvGuide">
-              範本含 _Guide_使用說明（中／英／日）、_Languages（支援 IMG: 圖片語法）與多語分頁格式。
+              統一單頁格式：Excel / Apple Numbers / Google Sheet 皆可使用（每欄為 1 條軌道，單語免寫 /）。
             </p>
           </div>
         </section>
@@ -709,8 +736,21 @@
         <button id="btn-close-sheet-modal" class="clear-input-btn" type="button" aria-label="Close">✕</button>
       </header>
 
-      <!-- 分頁切換（_Languages + 各分類分頁） -->
-      <div id="sheet-modal-tabs" class="sheet-modal-tabs"></div>
+      <!-- 分頁切換（各資料分頁 + 多語設定） -->
+      <div class="sheet-toolbar">
+        <div id="sheet-modal-tabs" class="sheet-modal-tabs"></div>
+        <div class="sheet-toolbar-actions">
+          <input
+            id="sheet-search-input"
+            class="sheet-search-input"
+            type="search"
+            data-i18n-placeholder="sheetSearchPlaceholder"
+            placeholder="搜尋詞彙或欄位…"
+            autocomplete="off"
+          />
+          <button id="btn-sheet-add-col" class="mini-ghost-btn" type="button" data-i18n="sheetAddColBtn">+ 新增分類欄</button>
+        </div>
+      </div>
 
       <!-- 試算表表格本體 -->
       <div class="sheet-grid-scroll">
@@ -727,6 +767,104 @@
           <button id="btn-sheet-apply" class="primary-cta-btn" type="button" data-i18n="sheetApplyBtn">套用至 3D 星系</button>
         </div>
       </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       GUIDE MODAL (使用教學)
+       ========================================================= -->
+  <div id="guide-modal" class="sheet-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="sheet-modal-card guide-modal-card">
+      <header class="sheet-modal-head">
+        <div>
+          <span class="section-eyebrow">IDEA ORBIT GUIDE</span>
+          <h2 id="guide-modal-title" data-i18n="guideModalTitle">📖 Idea Orbit 使用教學</h2>
+        </div>
+        <button id="btn-close-guide-modal" class="clear-input-btn" type="button" aria-label="Close">✕</button>
+      </header>
+      <div class="sheet-modal-tabs guide-tabs" role="tablist">
+        <button type="button" class="sheet-tab-btn guide-tab-btn is-active" data-guide-tab="quick" data-i18n="guideTabQuick">快速上手</button>
+        <button type="button" class="sheet-tab-btn guide-tab-btn" data-guide-tab="format" data-i18n="guideTabFormat">表格格式</button>
+        <button type="button" class="sheet-tab-btn guide-tab-btn" data-guide-tab="ai" data-i18n="guideTabAi">進階與 AI</button>
+      </div>
+      <div id="guide-modal-body" class="guide-modal-body"></div>
+      <footer class="sheet-modal-foot">
+        <span></span>
+        <button id="btn-guide-ok" class="primary-cta-btn" type="button" data-i18n="guideOkBtn">知道了</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       IMPORT CATEGORY PICKER MODAL (匯入分類勾選器)
+       ========================================================= -->
+  <div id="import-picker-modal" class="sheet-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="picker-modal-title">
+    <div class="sheet-modal-card picker-modal-card">
+      <header class="sheet-modal-head">
+        <div>
+          <span class="section-eyebrow">IMPORT PICKER</span>
+          <h2 id="picker-modal-title" data-i18n="pickerTitle">選擇要匯入的詞庫分類</h2>
+        </div>
+        <button id="btn-close-picker-modal" class="clear-input-btn" type="button" aria-label="Close">✕</button>
+      </header>
+      <div class="picker-toolbar">
+        <div id="picker-source-name" class="picker-source-name">—</div>
+        <div class="picker-toolbar-controls">
+          <input
+            id="picker-search-input"
+            class="sheet-search-input"
+            type="search"
+            data-i18n-placeholder="pickerSearchPlaceholder"
+            placeholder="篩選分類名稱…"
+            autocomplete="off"
+          />
+          <button id="btn-picker-select-all" class="mini-ghost-btn" type="button" data-i18n="pickerSelectAll">全選</button>
+          <button id="btn-picker-clear-all" class="mini-ghost-btn" type="button" data-i18n="pickerClearAll">取消全選</button>
+        </div>
+        <div id="picker-mode-row" class="import-mode-row">
+          <span class="setting-label" data-i18n="importModeLabel">匯入方式</span>
+          <div class="mini-seg-group" role="group" aria-label="Picker Import Mode">
+            <button id="picker-mode-replace" type="button" class="mini-ui-btn is-active" data-i18n="importReplace">開新詞庫（取代）</button>
+            <button id="picker-mode-merge" type="button" class="mini-ui-btn" data-i18n="importMerge">追加合併</button>
+          </div>
+        </div>
+      </div>
+      <div id="picker-list" class="picker-list"></div>
+      <footer class="sheet-modal-foot">
+        <span id="picker-feedback" class="sheet-modal-feedback"></span>
+        <div class="sheet-modal-foot-right">
+          <button id="btn-picker-cancel" class="mini-ghost-btn" type="button" data-i18n="cancelBtn">取消</button>
+          <button id="btn-picker-confirm" class="primary-cta-btn" type="button" data-i18n="pickerConfirmBtn">確認匯入</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       3D ORBIT QUICK-ADD POPOVER (雙擊軌道線／+ 新增詞彙)
+       ========================================================= -->
+  <div id="orbit-quick-add" class="orbit-quick-add is-hidden" role="dialog" aria-label="Quick Add Word">
+    <div class="quick-add-head">
+      <span class="quick-add-title">
+        <span id="quick-add-dot" class="ring-indicator"></span>
+        <span id="quick-add-ring-name">—</span>
+      </span>
+      <button id="btn-quick-add-close" class="clear-input-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="quick-add-form">
+      <input
+        id="quick-add-input"
+        type="text"
+        maxlength="60"
+        data-i18n-placeholder="quickAddPlaceholder"
+        placeholder="輸入新詞彙（按 Enter 新增）…"
+        autocomplete="off"
+      />
+      <button id="btn-quick-add-submit" class="mini-action-btn" type="button" data-i18n="quickAddSubmitBtn">新增</button>
+    </div>
+    <div class="quick-add-footer">
+      <button id="btn-quick-add-ai" class="mini-ghost-btn is-hidden" type="button" data-i18n="quickAddAiBtn">✨ AI 補詞</button>
+      <span id="quick-add-feedback" class="quick-add-feedback"></span>
     </div>
   </div>
 

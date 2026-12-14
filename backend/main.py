@@ -21,6 +21,7 @@ from .ai_service import expand_words_with_gemini
 from .xlsx_service import (
     build_csv_bytes,
     build_xlsx_bytes,
+    filter_wordbank_preset,
     load_default_wordbank_file,
     normalize_google_sheet_candidates,
     parse_csv_bytes,
@@ -31,7 +32,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
 DEFAULT_WORDS_PATH = FRONTEND_DIR / "data" / "words.json"
 
-app = FastAPI(title="Idea Orbit API", version="0.6.0")
+app = FastAPI(title="Idea Orbit API", version="0.15.0")
 
 
 class GoogleSheetRequest(BaseModel):
@@ -48,7 +49,7 @@ class AIExpandRequest(BaseModel):
 
 @app.get("/api/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "version": "0.10.0", "runtime": "fastapi"}
+    return {"status": "ok", "version": "0.15.0", "runtime": "fastapi"}
 
 
 @app.get("/api/auth/status")
@@ -62,24 +63,30 @@ def auth_status() -> dict[str, Any]:
 
 
 @app.get("/api/wordbank/template.xlsx")
-def download_template_xlsx() -> Response:
-    word_bank = load_default_wordbank_file(DEFAULT_WORDS_PATH)
+def download_template_xlsx(preset: str = "zh") -> Response:
+    safe_preset = preset.lower() if preset.lower() in {"zh", "ja", "jp", "en", "multi"} else "zh"
+    if safe_preset == "jp":
+        safe_preset = "ja"
+    word_bank = filter_wordbank_preset(load_default_wordbank_file(DEFAULT_WORDS_PATH), safe_preset)
     xlsx_bytes = build_xlsx_bytes(word_bank)
     return Response(
         content=xlsx_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": 'attachment; filename="idea-orbit-template.xlsx"'},
+        headers={"Content-Disposition": f'attachment; filename="idea-orbit-template-{safe_preset}.xlsx"'},
     )
 
 
 @app.get("/api/wordbank/template.csv")
-def download_template_csv() -> Response:
-    word_bank = load_default_wordbank_file(DEFAULT_WORDS_PATH)
+def download_template_csv(preset: str = "zh") -> Response:
+    safe_preset = preset.lower() if preset.lower() in {"zh", "ja", "jp", "en", "multi"} else "zh"
+    if safe_preset == "jp":
+        safe_preset = "ja"
+    word_bank = filter_wordbank_preset(load_default_wordbank_file(DEFAULT_WORDS_PATH), safe_preset)
     csv_bytes = build_csv_bytes(word_bank)
     return Response(
         content=csv_bytes,
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": 'attachment; filename="idea-orbit-template.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="idea-orbit-template-{safe_preset}.csv"'},
     )
 
 

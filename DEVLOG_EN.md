@@ -1,6 +1,24 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.14.0` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.15.0` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.15.0] — 2026-12-14 (Unified Single-Sheet 4-Preset Templates, Guide Modal, Import Picker, Full CRUD Sheet & 3D Orbit Quick-Add)
+
+### New Features & Improvements
+- **Unified Single-Sheet Format & 4 Start Hub Presets (`繁體中文` / `日本語` / `English` / `Trilingual Mix`)**:
+  - Standardized `.xlsx` (Excel / Apple Numbers / Google Sheets) and `.csv` templates and exports into a single-sheet layout (Row 1 = category headers, Row 2+ = words). Single-language packs require zero `/` delimiters and omit extra `_Languages` / `_Guide` tabs.
+  - Added 4 language presets on the Start Hub for instant launch or template download (`?preset=zh|ja|en|multi`). When loaded with a single-language bank, the workspace auto-hides multi-language word toggles for a cleaner HUD while remaining backward-compatible with legacy multi-tab workbooks.
+- **Dedicated `📖 Guide` Modal & Orbit Search**:
+  - Moved instructions out of spreadsheets into a mobile-friendly 3-tab Guide modal (`Quick Start`, `Sheet Format`, `CRUD & AI`) accessible from both the Start Hub and Workspace top dock (`?`).
+  - Added `#orbit-search-input` inside the `◎ Orbits` popover to filter large category sets instantly.
+- **Import Category Picker**:
+  - Uploading `.xlsx`/`.csv` or loading a Google Sheet now opens a searchable checklist with per-column word counts and previews so users can select specific categories and choose `Replace` or `Append & Merge`.
+- **Full CRUD Spreadsheet Editor (`📊 Sheet View`)**:
+  - Added live row/column search, inline column header renaming, per-row deletion (`🗑`), `+ Add Column`, column deletion, and contextual `✨` AI fill buttons on column headers when BYOK Gemini API is enabled.
+- **Double-Click 3D Orbit Quick-Add & Contextual AI**:
+  - Added invisible thickened hitbox tori (`hitboxMesh`) on 3D orbits for smooth hover highlight and `dblclick` quick-add popover positioning (paired with a `+` button on every orbit slider card and contextual `✨ AI Fill` when API Key is enabled).
 
 ---
 

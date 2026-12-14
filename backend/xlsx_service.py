@@ -218,6 +218,72 @@ def _parse_worksheet_rows(xml_bytes: bytes, shared_strings: list[str]) -> list[l
     return rows
 
 
+def _has_multilang_delimiter(raw_cell: str) -> bool:
+    clean = (raw_cell or "").strip()
+    clean = re.sub(r"(?:^|\s*[\/|｜]\s*|\s+)IMG:\S+", "", clean, flags=re.IGNORECASE).strip()
+    return bool(re.search(r"[\/|｜]", clean))
+
+
+def filter_wordbank_preset(word_bank: dict, preset: str = "zh") -> dict:
+    """
+    依首頁 4 種範本語系（zh / ja / en / multi）抽出對應的單頁範本詞庫。
+    單一語系移除多語斜線與 _Languages；multi 保留三語並統一為單一資料分頁。
+    """
+    raw_preset = (preset or "zh").strip().lower()
+    if raw_preset == "jp":
+        raw_preset = "ja"
+    if raw_preset not in {"zh", "ja", "en", "multi"}:
+        raw_preset = "zh"
+
+    wb = json.loads(json.dumps(word_bank))
+    if raw_preset == "multi":
+        for r in wb.get("rings", []):
+            r["group"] = "IdeaOrbit_Words"
+        wb.setdefault("meta", {})["name"] = "中 / 日 / 英 三語混合範本"
+        return wb
+
+    preset_map = {
+        "zh": ("ZH", "繁體中文", 0, "詞庫", "繁體中文範本"),
+        "ja": ("JP", "日本語", 1, "ワード一覧", "日本語テンプレート"),
+        "en": ("EN", "English", 2, "Word Bank", "English Preset"),
+    }
+    lang_code, lang_label, part_idx, sheet_group, meta_name = preset_map[raw_preset]
+
+    wb["languages"] = [{"code": lang_code, "label": lang_label, "defaultOn": True}]
+    wb.setdefault("meta", {})["name"] = meta_name
+
+    for r in wb.get("rings", []):
+        raw_name = str(r.get("name") or r.get("shortName") or "").strip()
+        parts = [p.strip() for p in re.split(r"\s*[\/|｜]\s*", raw_name) if p.strip()]
+        local_name = parts[part_idx] if part_idx < len(parts) else (parts[0] if parts else raw_name)
+        r["name"] = local_name
+        r["shortName"] = local_name
+        r["group"] = sheet_group
+
+        new_items = []
+        for item in r.get("items", []):
+            if isinstance(item, str):
+                texts, img_url = _split_multilang_cell(item, [lang_code])
+                val = texts.get(lang_code, "")
+                obj = {"id": f"p-{len(new_items)}", "texts": {lang_code: val}}
+                if img_url:
+                    obj["imageUrl"] = img_url
+                new_items.append(obj)
+            else:
+                texts = item.get("texts") or {}
+                val = str(
+                    texts.get(lang_code)
+                    or texts.get(lang_code.lower())
+                    or next((v for v in texts.values() if str(v or "").strip()), "")
+                ).strip()
+                cloned = dict(item)
+                cloned["texts"] = {lang_code: val}
+                new_items.append(cloned)
+        r["items"] = new_items
+
+    return wb
+
+
 def _parse_language_sheet(rows: list[list[str]]) -> list[dict]:
     if not rows:
         return [dict(lang) for lang in DEFAULT_LANGUAGES]
@@ -299,8 +365,19 @@ def parse_xlsx_bytes(data: bytes, filename: str = "uploaded.xlsx") -> dict:
             else:
                 category_sheets.append((sheet_name, rows))
 
-        if languages is None:
-            languages = [dict(lang) for lang in DEFAULT_LANGUAGES]
+        has_explicit_lang_sheet = languages is not None
+        if not has_explicit_lang_sheet:
+            has_delim = any(
+                _has_multilang_delimiter(cell)
+                for _, rows in category_sheets
+                for row in rows[1:]
+                for cell in row
+                if cell
+            )
+            if has_delim:
+                languages = [dict(lang) for lang in DEFAULT_LANGUAGES]
+            else:
+                languages = [{"code": "TEXT", "label": "詞彙", "defaultOn": True}]
 
         lang_codes = [lang["code"] for lang in languages]
         rings: list[dict] = []
@@ -369,9 +446,11 @@ def parse_csv_bytes(data: bytes, filename: str = "uploaded.csv") -> dict:
 
     languages = [dict(lang) for lang in DEFAULT_LANGUAGES]
     header_row_idx = 0
+    has_lang_directive = False
 
     first_cell = (rows[0][0] if rows[0] else "").strip()
     if first_cell.upper().startswith("#LANG:"):
+        has_lang_directive = True
         codes_raw = first_cell[6:].split(",")
         parsed_langs = []
         for idx, c in enumerate(codes_raw):
@@ -389,6 +468,10 @@ def parse_csv_bytes(data: bytes, filename: str = "uploaded.csv") -> dict:
     if any(h in ("繁體中文說明", "English Guide", "日本語ガイド") for h in headers):
         raise ValueError("偵測到目前連結指向「使用說明」分頁，請切換到資料分頁並複製含 #gid= 的網址，或重新下載新版範本（資料分頁已置於最前）。")
     data_rows = rows[header_row_idx + 1 :]
+    if not has_lang_directive:
+        has_delim = any(_has_multilang_delimiter(cell) for row in data_rows for cell in row if cell)
+        if not has_delim:
+            languages = [{"code": "TEXT", "label": "詞彙", "defaultOn": True}]
     lang_codes = [lang["code"] for lang in languages]
     col_count = max(len(r) for r in rows[header_row_idx:])
 
@@ -575,42 +658,51 @@ def build_xlsx_bytes(word_bank: dict) -> bytes:
     used_names: set[str] = set()
     sheets_payload: list[tuple[str, list[list[str]], list[int]]] = []
 
-    # Sheet 1..N: 按 ring.group 分頁分組（資料頁優先置頂，方便 Google Sheet CSV 直連）
-    grouped_rings: dict[str, list[dict]] = {}
-    for ring in word_bank.get("rings", []):
-        grp = str(ring.get("group") or "核心維度").strip() or "核心維度"
-        grouped_rings.setdefault(grp, []).append(ring)
+    # 統一為乾淨單一資料頁（Excel / Mac Numbers / Google Sheet 格式完全一致）
+    all_rings = list(word_bank.get("rings") or [])
+    first_group = "WordBank"
+    for r in all_rings:
+        grp = str(r.get("group") or "").strip()
+        if grp:
+            first_group = grp
+            break
+    sheet_title = _sanitize_sheet_name(first_group, used_names)
+    headers = [
+        str(r.get("name") or r.get("shortName") or f"種類 {i + 1}")
+        for i, r in enumerate(all_rings)
+    ]
+    max_len = max((len(r.get("items", [])) for r in all_rings), default=0)
+    sheet_rows: list[list[str]] = [headers] if headers else [["Category 1", "Category 2"]]
+    is_single_lang = len(lang_codes) <= 1
 
-    if not grouped_rings:
-        grouped_rings["核心維度"] = []
-
-    for group_name, rings_in_group in grouped_rings.items():
-        sheet_title = _sanitize_sheet_name(group_name, used_names)
-        headers = [
-            str(r.get("name") or r.get("shortName") or f"種類 {i + 1}")
-            for i, r in enumerate(rings_in_group)
-        ]
-        max_len = max((len(r.get("items", [])) for r in rings_in_group), default=0)
-        sheet_rows: list[list[str]] = [headers]
-
-        for row_idx in range(max_len):
-            row_cells: list[str] = []
-            for r in rings_in_group:
-                items = r.get("items", [])
-                if row_idx >= len(items):
-                    row_cells.append("")
-                    continue
-                item = items[row_idx]
-                if isinstance(item, str):
-                    row_cells.append(item)
-                    continue
-                texts = item.get("texts") or {}
-                if not texts:
-                    texts = {
-                        "ZH": item.get("zh", ""),
-                        "JP": item.get("jp", ""),
-                        "EN": item.get("en", ""),
-                    }
+    for row_idx in range(max_len):
+        row_cells: list[str] = []
+        for r in all_rings:
+            items = r.get("items", [])
+            if row_idx >= len(items):
+                row_cells.append("")
+                continue
+            item = items[row_idx]
+            if isinstance(item, str):
+                row_cells.append(item)
+                continue
+            texts = item.get("texts") or {}
+            if not texts:
+                texts = {
+                    "ZH": item.get("zh", ""),
+                    "JP": item.get("jp", ""),
+                    "EN": item.get("en", ""),
+                }
+            if is_single_lang:
+                c0 = lang_codes[0] if lang_codes else "TEXT"
+                word_val = str(
+                    texts.get(c0)
+                    or texts.get(c0.lower())
+                    or next((v for v in texts.values() if str(v or "").strip()), "")
+                ).strip()
+                img_url = str(item.get("imageUrl") or "").strip()
+                row_cells.append(f"{word_val} / IMG:{img_url}" if (word_val and img_url) else (f"IMG:{img_url}" if img_url else word_val))
+            else:
                 joined = " / ".join(
                     str(texts.get(code) or texts.get(code.lower()) or "").strip()
                     for code in lang_codes
@@ -619,22 +711,20 @@ def build_xlsx_bytes(word_bank: dict) -> bytes:
                 if img_url:
                     joined = f"{joined} / IMG:{img_url}" if joined else f"IMG:{img_url}"
                 row_cells.append(joined)
-            sheet_rows.append(row_cells)
+        sheet_rows.append(row_cells)
 
-        col_widths = [34 for _ in headers] or [34]
-        sheets_payload.append((sheet_title, sheet_rows, col_widths))
+    col_widths = [34 for _ in (headers or ["A", "B"])]
+    sheets_payload.append((sheet_title, sheet_rows, col_widths))
 
-    # 最後附上系統語系表與三語使用說明頁（避免擋住 Google Sheet 第一頁預設匯出）
-    lang_rows = [["Code (語言代碼)", "Label (顯示名稱)", "DefaultOn (預設開啟)"]]
-    for lang in languages:
-        lang_rows.append(
-            [lang["code"], lang["label"], "TRUE" if lang["defaultOn"] else "FALSE"]
-        )
-    used_names.add("_Languages")
-    sheets_payload.append(("_Languages", lang_rows, [22, 26, 24]))
-
-    used_names.add("_Guide")
-    sheets_payload.append(("_Guide", _build_guide_rows(), [28, 56, 56, 56]))
+    # 僅在多語字庫時附加 _Languages 頁；單語範本保持純 1 分頁（說明移至網頁 UI）
+    if not is_single_lang:
+        lang_rows = [["Code (語言代碼)", "Label (顯示名稱)", "DefaultOn (預設開啟)"]]
+        for lang in languages:
+            lang_rows.append(
+                [lang["code"], lang["label"], "TRUE" if lang["defaultOn"] else "FALSE"]
+            )
+        used_names.add("_Languages")
+        sheets_payload.append(("_Languages", lang_rows, [22, 26, 24]))
 
     # 封裝為完整 OOXML .xlsx ZIP（含表頭深靛藍底色 + 格線邊框 + 斑馬紋）
     buf = io.BytesIO()
@@ -747,8 +837,10 @@ def build_csv_bytes(word_bank: dict) -> bytes:
 
     out = io.StringIO()
     writer = csv.writer(out)
-    lang_directive = f"#LANG:{','.join(lang_codes)}"
-    writer.writerow([lang_directive] + [""] * max(0, len(headers) - 1))
+    is_single_lang = len(lang_codes) <= 1
+    if not is_single_lang:
+        lang_directive = f"#LANG:{','.join(lang_codes)}"
+        writer.writerow([lang_directive] + [""] * max(0, len(headers) - 1))
     writer.writerow(headers)
 
     for row_idx in range(max_len):
@@ -763,14 +855,24 @@ def build_csv_bytes(word_bank: dict) -> bytes:
                 row_cells.append(item)
                 continue
             texts = item.get("texts") or {}
-            joined = " / ".join(
-                str(texts.get(code) or texts.get(code.lower()) or "").strip()
-                for code in lang_codes
-            ).strip(" /")
-            img_url = str(item.get("imageUrl") or "").strip()
-            if img_url:
-                joined = f"{joined} / IMG:{img_url}" if joined else f"IMG:{img_url}"
-            row_cells.append(joined)
+            if is_single_lang:
+                c0 = lang_codes[0] if lang_codes else "TEXT"
+                word_val = str(
+                    texts.get(c0)
+                    or texts.get(c0.lower())
+                    or next((v for v in texts.values() if str(v or "").strip()), "")
+                ).strip()
+                img_url = str(item.get("imageUrl") or "").strip()
+                row_cells.append(f"{word_val} / IMG:{img_url}" if (word_val and img_url) else (f"IMG:{img_url}" if img_url else word_val))
+            else:
+                joined = " / ".join(
+                    str(texts.get(code) or texts.get(code.lower()) or "").strip()
+                    for code in lang_codes
+                ).strip(" /")
+                img_url = str(item.get("imageUrl") or "").strip()
+                if img_url:
+                    joined = f"{joined} / IMG:{img_url}" if joined else f"IMG:{img_url}"
+                row_cells.append(joined)
         writer.writerow(row_cells)
 
     return ("\ufeff" + out.getvalue()).encode("utf-8")

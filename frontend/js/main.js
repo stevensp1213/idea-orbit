@@ -61,9 +61,13 @@ const continueSessionCard = document.getElementById('continue-session-card');
 const continueSessionMeta = document.getElementById('continue-session-meta');
 const btnContinueSession = document.getElementById('btn-continue-session');
 const btnClearSession = document.getElementById('btn-clear-session');
+const startTemplatePresetsEl = document.getElementById('start-template-presets');
+const presetPillButtons = Array.from(document.querySelectorAll('.preset-pill-btn'));
 const btnStartDefault = document.getElementById('btn-start-default');
 const btnStartDownloadTemplate = document.getElementById('btn-start-download-template');
 const btnStartDownloadCsv = document.getElementById('btn-start-download-csv');
+const btnStartGuide = document.getElementById('btn-start-guide');
+const btnWorkspaceGuide = document.getElementById('btn-workspace-guide');
 const startFileInput = document.getElementById('start-file-input');
 const startSheetInput = document.getElementById('start-sheet-input');
 const btnStartSheet = document.getElementById('btn-start-sheet');
@@ -114,6 +118,7 @@ const btnExportMd = document.getElementById('btn-export-md');
 const orbitsEyebrowEl = document.getElementById('orbits-eyebrow');
 const activeRingsBadge = document.getElementById('active-rings-badge');
 const categoryGroupTabsEl = document.getElementById('category-group-tabs');
+const orbitSearchInput = document.getElementById('orbit-search-input');
 const categoryTogglesEl = document.getElementById('category-toggles');
 const orbitSlidersEl = document.getElementById('orbit-sliders');
 const btnShuffleOrder = document.getElementById('btn-shuffle-order');
@@ -173,11 +178,42 @@ const btnOpenSheetModal = document.getElementById('btn-open-sheet-modal');
 const sheetModal = document.getElementById('sheet-modal');
 const btnCloseSheetModal = document.getElementById('btn-close-sheet-modal');
 const sheetModalTabs = document.getElementById('sheet-modal-tabs');
+const sheetSearchInput = document.getElementById('sheet-search-input');
+const btnSheetAddCol = document.getElementById('btn-sheet-add-col');
 const sheetGridTable = document.getElementById('sheet-grid-table');
 const btnSheetAddRow = document.getElementById('btn-sheet-add-row');
 const btnSheetApply = document.getElementById('btn-sheet-apply');
 const btnSheetExportXlsx = document.getElementById('btn-sheet-export-xlsx');
 const sheetModalFeedback = document.getElementById('sheet-modal-feedback');
+
+const guideModal = document.getElementById('guide-modal');
+const btnCloseGuideModal = document.getElementById('btn-close-guide-modal');
+const btnGuideOk = document.getElementById('btn-guide-ok');
+const guideModalBody = document.getElementById('guide-modal-body');
+const guideTabButtons = Array.from(document.querySelectorAll('.guide-tab-btn'));
+
+const importPickerModal = document.getElementById('import-picker-modal');
+const btnClosePickerModal = document.getElementById('btn-close-picker-modal');
+const btnPickerCancel = document.getElementById('btn-picker-cancel');
+const btnPickerConfirm = document.getElementById('btn-picker-confirm');
+const pickerSourceName = document.getElementById('picker-source-name');
+const pickerSearchInput = document.getElementById('picker-search-input');
+const btnPickerSelectAll = document.getElementById('btn-picker-select-all');
+const btnPickerClearAll = document.getElementById('btn-picker-clear-all');
+const pickerModeRow = document.getElementById('picker-mode-row');
+const pickerModeReplaceBtn = document.getElementById('picker-mode-replace');
+const pickerModeMergeBtn = document.getElementById('picker-mode-merge');
+const pickerListEl = document.getElementById('picker-list');
+const pickerFeedbackEl = document.getElementById('picker-feedback');
+
+const orbitQuickAddEl = document.getElementById('orbit-quick-add');
+const quickAddDot = document.getElementById('quick-add-dot');
+const quickAddRingName = document.getElementById('quick-add-ring-name');
+const btnQuickAddClose = document.getElementById('btn-quick-add-close');
+const quickAddInput = document.getElementById('quick-add-input');
+const btnQuickAddSubmit = document.getElementById('btn-quick-add-submit');
+const btnQuickAddAi = document.getElementById('btn-quick-add-ai');
+const quickAddFeedback = document.getElementById('quick-add-feedback');
 
 const nipponSwatchPill = document.getElementById('nippon-swatch-pill');
 const nipponSwatchName = document.getElementById('nippon-swatch-name');
@@ -284,6 +320,12 @@ const state = {
   // 試算表彈窗暫存草稿
   sheetDraft: null,
   activeSheetTab: '0',
+  selectedTemplatePreset: 'zh',
+  orbitSearchQuery: '',
+  sheetSearchQuery: '',
+  activeGuideTab: 'quick',
+  pickerContext: null,
+  quickAddRingId: null,
 };
 
 // =============================
@@ -1063,6 +1105,7 @@ function refreshAllNodeLabelTexts() {
 function renderWordLangButtons() {
   const langs = state.wordBank?.languages || [];
   wordLangSwitcherEl.innerHTML = '';
+  wordLangSwitcherEl.classList.toggle('is-hidden', langs.length <= 1);
 
   const validCodes = langs.map((l) => l.code);
   state.activeLangs = state.activeLangs.filter((c) => validCodes.includes(c));
@@ -1229,10 +1272,20 @@ function rebuildGroupFilterTabs() {
 }
 
 function applyCategoryGroupFilter() {
+  const q = state.orbitSearchQuery.trim().toLowerCase();
+  const uiLang = getUiLang();
   state.rings.forEach((ring) => {
     if (!ring.toggleBtnEl) return;
-    const match = state.selectedGroup === 'ALL' || ring.config.group === state.selectedGroup;
-    ring.toggleBtnEl.style.display = match ? 'inline-flex' : 'none';
+    const groupMatch = state.selectedGroup === 'ALL' || ring.config.group === state.selectedGroup;
+    let searchMatch = true;
+    if (q) {
+      const catText = `${ring.config.name || ''} ${getLocalizedRingLabel(ring.config, uiLang)}`.toLowerCase();
+      const itemHit = (ring.config.items || []).some((it) =>
+        Object.values(it?.texts || {}).some((v) => String(v || '').toLowerCase().includes(q))
+      );
+      searchMatch = catText.includes(q) || itemHit;
+    }
+    ring.toggleBtnEl.style.display = groupMatch && searchMatch ? 'inline-flex' : 'none';
   });
 }
 
@@ -1293,6 +1346,9 @@ function rebuildActiveRingLayout() {
   state.rings.forEach((ring) => {
     ring.tiltGroup.visible = ring.enabled;
     ring.trackMesh.visible = ring.enabled && !isFree;
+    if (ring.hitboxMesh) {
+      ring.hitboxMesh.visible = ring.enabled && !isFree;
+    }
     ring.nodes.forEach((n) => {
       n.labelEl.style.display = ring.enabled ? 'inline-flex' : 'none';
     });
@@ -1310,6 +1366,9 @@ function rebuildActiveRingLayout() {
 
       const scaleRatio = targetRadius / ring.baseRadius;
       ring.trackMesh.scale.setScalar(scaleRatio);
+      if (ring.hitboxMesh) {
+        ring.hitboxMesh.scale.setScalar(scaleRatio);
+      }
       ring.nodes.forEach((node) => {
         node.orbitTargetLocal.set(
           Math.sin(node.baseAngle) * targetRadius,
@@ -1380,10 +1439,20 @@ function updateRingLockUI(ring) {
   rebuildSliderOrderDOM();
 }
 
-function sampleItemsForRing(items, maxNodes) {
+function sampleItemsForRing(items, maxNodes, forceIncludeLast = false) {
   const list = Array.isArray(items) ? items : [];
   if (list.length <= maxNodes) return list;
   const indices = list.map((_, i) => i);
+  if (forceIncludeLast && list.length > 0) {
+    const lastIdx = list.length - 1;
+    const pool = indices.slice(0, lastIdx);
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const picked = [...pool.slice(0, Math.max(0, maxNodes - 1)), lastIdx].sort((a, b) => a - b);
+    return picked.map((idx) => list[idx]);
+  }
   for (let i = indices.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1));
     [indices[i], indices[j]] = [indices[j], indices[i]];
@@ -1392,7 +1461,7 @@ function sampleItemsForRing(items, maxNodes) {
   return picked.map((idx) => list[idx]);
 }
 
-function populateRingNodes(ringObj, radius = ringObj.baseRadius) {
+function populateRingNodes(ringObj, radius = ringObj.baseRadius, forceIncludeLast = false) {
   ringObj.nodes.forEach((n) => {
     ringObj.spinGroup.remove(n.mesh);
     ringObj.spinGroup.remove(n.haloMesh);
@@ -1405,7 +1474,7 @@ function populateRingNodes(ringObj, radius = ringObj.baseRadius) {
 
   const { config: ringConfig, ringIdx = 0, spinGroup } = ringObj;
   const color = new THREE.Color(ringConfig.color);
-  const displayItems = sampleItemsForRing(ringConfig.items, state.maxNodesPerRing);
+  const displayItems = sampleItemsForRing(ringConfig.items, state.maxNodesPerRing, forceIncludeLast);
   const count = Math.max(1, displayItems.length);
 
   ringObj.nodes = displayItems.map((item, nodeIndex) => {
@@ -1495,6 +1564,8 @@ function populateRingNodes(ringObj, radius = ringObj.baseRadius) {
 function applyWordBank(wordBank, restoredSession = null) {
   clearRings();
   state.wordBank = wordBank;
+  state.orbitSearchQuery = '';
+  if (orbitSearchInput) orbitSearchInput.value = '';
 
   buildNipponSwatches(wordBank.nipponPalette);
 
@@ -1545,6 +1616,14 @@ function applyWordBank(wordBank, restoredSession = null) {
     trackMesh.rotation.x = Math.PI / 2;
     spinGroup.add(trackMesh);
 
+    const hitboxMesh = new THREE.Mesh(
+      new THREE.TorusGeometry(baseRadius, 0.3, 8, 96),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitboxMesh.rotation.x = Math.PI / 2;
+    hitboxMesh.userData = { isOrbitHitbox: true, ringId: ringConfig.id };
+    spinGroup.add(hitboxMesh);
+
     const isEnabled = restoredSession?.enabledIds
       ? restoredSession.enabledIds.includes(ringConfig.id)
       : ringConfig.enabledByDefault !== false;
@@ -1563,6 +1642,7 @@ function applyWordBank(wordBank, restoredSession = null) {
       tiltGroup,
       spinGroup,
       trackMesh,
+      hitboxMesh,
       nodes: [],
       alignedIndex: 0,
       animation: null,
@@ -1611,6 +1691,7 @@ function applyWordBank(wordBank, restoredSession = null) {
         </div>
         <div class="slider-right-meta">
           <span class="slider-current-word">—</span>
+          <button type="button" class="orbit-quick-add-btn" title="+">+</button>
           <span class="slider-degree">0°</span>
         </div>
       </div>
@@ -1619,9 +1700,18 @@ function applyWordBank(wordBank, restoredSession = null) {
     const dragHandleEl = sliderCardEl.querySelector('.drag-handle');
     const sliderNameEl = sliderCardEl.querySelector('.slider-name');
     const lockBtnEl = sliderCardEl.querySelector('.lock-ring-btn');
+    const quickAddBtnEl = sliderCardEl.querySelector('.orbit-quick-add-btn');
     const sliderInput = sliderCardEl.querySelector('.orbit-slider');
     const sliderDegEl = sliderCardEl.querySelector('.slider-degree');
     const sliderWordEl = sliderCardEl.querySelector('.slider-current-word');
+
+    if (quickAddBtnEl) {
+      quickAddBtnEl.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const rect = quickAddBtnEl.getBoundingClientRect();
+        openOrbitQuickAdd(ringObj, rect.left, rect.bottom + 8);
+      });
+    }
 
     sliderCardEl.addEventListener('dragstart', (event) => {
       if (ringObj.locked || event.target.closest('input, button')) {
@@ -2742,6 +2832,9 @@ function applySystemUiLanguage(lang) {
   populateAiCategorySelect();
   updateFreeAnchorBarUI();
   renderCards();
+  if (guideModal && !guideModal.classList.contains('is-hidden')) {
+    renderGuideModal();
+  }
 }
 
 function ensureSceneInitialized() {
@@ -2866,10 +2959,17 @@ btnClearSession.addEventListener('click', () => {
   refreshContinueSessionCard();
 });
 
+presetPillButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.selectedTemplatePreset = btn.dataset.preset || 'zh';
+    presetPillButtons.forEach((b) => b.classList.toggle('is-active', b === btn));
+  });
+});
+
 btnStartDefault.addEventListener('click', async () => {
   startFeedback.textContent = '';
   try {
-    const wb = await loadLocalWords();
+    const wb = await loadLocalWords('./data/words.json', state.selectedTemplatePreset);
     enterWorkspace(wb, null);
   } catch (err) {
     startFeedback.textContent = err.message;
@@ -2878,7 +2978,7 @@ btnStartDefault.addEventListener('click', async () => {
 
 btnStartDownloadTemplate.addEventListener('click', async () => {
   try {
-    await downloadTemplateXlsx('idea-orbit-template.xlsx');
+    await downloadTemplateXlsx(undefined, state.selectedTemplatePreset);
   } catch (err) {
     startFeedback.textContent = err.message;
   }
@@ -2887,7 +2987,7 @@ btnStartDownloadTemplate.addEventListener('click', async () => {
 if (btnStartDownloadCsv) {
   btnStartDownloadCsv.addEventListener('click', async () => {
     try {
-      await downloadTemplateCsv('idea-orbit-google-sheet.csv');
+      await downloadTemplateCsv(undefined, state.selectedTemplatePreset);
     } catch (err) {
       startFeedback.textContent = err.message;
     }
@@ -2902,7 +3002,7 @@ startFileInput.addEventListener('change', async (event) => {
   try {
     const wb = await uploadWordBankFile(file);
     startFeedback.textContent = '';
-    enterWorkspace(wb, null);
+    openImportPicker(wb, { fromStart: true });
   } catch (err) {
     startFeedback.textContent = err.message;
   }
@@ -2914,7 +3014,7 @@ btnStartSheet.addEventListener('click', async () => {
   try {
     const wb = await loadGoogleSheetCSV(url);
     startFeedback.textContent = '';
-    enterWorkspace(wb, null);
+    openImportPicker(wb, { fromStart: true });
   } catch (err) {
     startFeedback.textContent = err.message;
   }
@@ -3259,7 +3359,13 @@ if (toggleProjCompact) {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    if (state.projectorMode) {
+    if (orbitQuickAddEl && !orbitQuickAddEl.classList.contains('is-hidden')) {
+      closeOrbitQuickAdd();
+    } else if (guideModal && !guideModal.classList.contains('is-hidden')) {
+      closeGuideModal();
+    } else if (importPickerModal && !importPickerModal.classList.contains('is-hidden')) {
+      closeImportPicker();
+    } else if (state.projectorMode) {
       exitProjectorMode(true);
     } else {
       closeAllDockPopovers();
@@ -3350,8 +3456,16 @@ document.addEventListener('click', (e) => {
     btnProjectorSettings.classList.remove('is-open');
     btnProjectorSettings.setAttribute('aria-expanded', 'false');
   }
-  if (!e.target.closest('.hud-top-dock')) {
+  if (!e.target.closest('.hud-top-dock') && !e.target.closest('#orbit-quick-add')) {
     closeAllDockPopovers();
+  }
+  if (
+    orbitQuickAddEl &&
+    !orbitQuickAddEl.classList.contains('is-hidden') &&
+    !e.target.closest('#orbit-quick-add') &&
+    !e.target.closest('.orbit-quick-add-btn')
+  ) {
+    closeOrbitQuickAdd();
   }
   if (
     window.innerWidth < 1024 &&
@@ -3769,7 +3883,7 @@ if (btnExportCsv) {
 if (btnDownloadTemplate) {
   btnDownloadTemplate.addEventListener('click', async () => {
     try {
-      await downloadTemplateXlsx('idea-orbit-template.xlsx');
+      await downloadTemplateXlsx(undefined, state.selectedTemplatePreset);
     } catch (err) {
       if (csvFeedback) csvFeedback.textContent = err.message;
     }
@@ -3778,7 +3892,7 @@ if (btnDownloadTemplate) {
 if (btnDownloadTemplateCsv) {
   btnDownloadTemplateCsv.addEventListener('click', async () => {
     try {
-      await downloadTemplateCsv('idea-orbit-google-sheet.csv');
+      await downloadTemplateCsv(undefined, state.selectedTemplatePreset);
     } catch (err) {
       if (csvFeedback) csvFeedback.textContent = err.message;
     }
@@ -3801,15 +3915,8 @@ workspaceFileInput.addEventListener('change', async (event) => {
   csvFeedback.textContent = '…';
   try {
     const wb = await uploadWordBankFile(file);
-    if (state.importMode === 'merge' && state.wordBank) {
-      const res = mergeWordBanks(state.wordBank, wb);
-      applyWordBank(res.wordBank, loadWorkspaceSession());
-      csvFeedback.textContent = t('mergeSuccessMsg', { rings: res.addedRings, items: res.addedItems });
-    } else {
-      applyWordBank(wb, null);
-      csvFeedback.textContent = `${wb.meta.name} (${wb.rings.length})`;
-    }
-    persistSessionSnapshot();
+    csvFeedback.textContent = '';
+    openImportPicker(wb, { fromStart: false });
   } catch (err) {
     csvFeedback.textContent = err.message;
   }
@@ -3820,15 +3927,8 @@ btnLoadCsv.addEventListener('click', async () => {
   csvFeedback.textContent = '…';
   try {
     const wb = await loadGoogleSheetCSV(url);
-    if (state.importMode === 'merge' && state.wordBank) {
-      const res = mergeWordBanks(state.wordBank, wb);
-      applyWordBank(res.wordBank, loadWorkspaceSession());
-      csvFeedback.textContent = t('mergeSuccessMsg', { rings: res.addedRings, items: res.addedItems });
-    } else {
-      applyWordBank(wb, null);
-      csvFeedback.textContent = `${wb.rings.length}`;
-    }
-    persistSessionSnapshot();
+    csvFeedback.textContent = '';
+    openImportPicker(wb, { fromStart: false });
   } catch (err) {
     csvFeedback.textContent = err.message;
   }
@@ -3836,7 +3936,7 @@ btnLoadCsv.addEventListener('click', async () => {
 
 btnResetWords.addEventListener('click', async () => {
   csvUrlInput.value = '';
-  const wb = await loadLocalWords();
+  const wb = await loadLocalWords('./data/words.json', state.selectedTemplatePreset);
   applyWordBank(wb, null);
   csvFeedback.textContent = t('csvGuide');
   persistSessionSnapshot();
@@ -3980,13 +4080,15 @@ function animate(now) {
 }
 
 // =============================
-// 試算表彈窗（Spreadsheet Grid Viewer & Editor）
+// 試算表彈窗（Spreadsheet Grid Viewer & Editor — Full CRUD）
 // =============================
 function openSheetModal() {
   if (!state.wordBank) return;
   state.sheetDraft = JSON.parse(JSON.stringify(state.wordBank));
   const groups = getSheetGroupsFromDraft();
   state.activeSheetTab = groups[0] || '__LANG__';
+  state.sheetSearchQuery = '';
+  if (sheetSearchInput) sheetSearchInput.value = '';
   sheetModalFeedback.textContent = '';
   renderSheetModal();
   sheetModal.classList.remove('is-hidden');
@@ -4040,15 +4142,65 @@ function insertSheetRowAt(insertIdx = null, focusCol = 0) {
   focusInput?.focus();
 }
 
+function deleteSheetRowAt(rowIdx) {
+  if (!state.sheetDraft) return;
+  if (state.activeSheetTab === '__LANG__') {
+    if ((state.sheetDraft.languages || []).length <= 1) return;
+    state.sheetDraft.languages.splice(rowIdx, 1);
+    renderSheetModal();
+    return;
+  }
+  const groupRings = state.sheetDraft.rings.filter((r) => (r.group || '核心維度') === state.activeSheetTab);
+  groupRings.forEach((r) => {
+    if (rowIdx >= 0 && rowIdx < r.items.length) {
+      r.items.splice(rowIdx, 1);
+    }
+  });
+  renderSheetModal();
+}
+
+function addSheetColumn() {
+  if (!state.sheetDraft) return;
+  const groups = getSheetGroupsFromDraft();
+  if (state.activeSheetTab === '__LANG__' || !groups.includes(state.activeSheetTab)) {
+    state.activeSheetTab = groups[0] || '詞庫';
+  }
+  const idx = state.sheetDraft.rings.length;
+  const langCodes = (state.sheetDraft.languages || []).map((l) => l.code);
+  const blankTexts = Object.fromEntries(langCodes.map((c, i) => [c, i === 0 ? '' : '']));
+  const baseName = `${t('sheetNewColName')} ${idx + 1}`;
+  const paletteColors = ['#A59ACA', '#33A6B8', '#FFB11B', '#F17C67', '#5DAC81', '#7DB9DE', '#E16B8C', '#CA7A2C'];
+  state.sheetDraft.rings.push({
+    id: `col-${Date.now()}-${idx}`,
+    name: baseName,
+    shortName: baseName,
+    group: state.activeSheetTab,
+    color: paletteColors[idx % paletteColors.length],
+    radius: 4.2 + idx * 1.65,
+    tiltDeg: ACTIVE_TILT_PRESETS[idx % ACTIVE_TILT_PRESETS.length],
+    enabledByDefault: idx < 8,
+    items: [{ id: `new-it-${Date.now()}`, texts: blankTexts }],
+  });
+  renderSheetModal();
+  const colInputs = sheetGridTable.querySelectorAll('.sheet-col-name-input');
+  const lastCol = colInputs[colInputs.length - 1];
+  lastCol?.focus();
+  lastCol?.select();
+}
+
 function renderSheetModal() {
   if (!state.sheetDraft) return;
   const groups = getSheetGroupsFromDraft();
+  const isMultiLang = (state.sheetDraft.languages || []).length > 1;
+  if (!isMultiLang && state.activeSheetTab === '__LANG__') {
+    state.activeSheetTab = groups[0] || '詞庫';
+  }
 
   sheetModalTabs.innerHTML = '';
-  const allTabs = [
-    ...groups.map((g) => ({ id: g, label: g })),
-    { id: '__LANG__', label: '_Languages' },
-  ];
+  const allTabs = groups.map((g) => ({ id: g, label: g }));
+  if (isMultiLang) {
+    allTabs.push({ id: '__LANG__', label: `_Languages (${t('sheetLangTab')})` });
+  }
   allTabs.forEach((tab) => {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -4066,7 +4218,7 @@ function renderSheetModal() {
     let html = '<thead><tr><th class="row-num-col">#</th><th>Code</th><th>Label</th><th>DefaultOn</th></tr></thead><tbody>';
     langs.forEach((lang, rIdx) => {
       html += `<tr data-row-idx="${rIdx}">
-        <td class="row-num-col">${rIdx + 1}</td>
+        <td class="row-num-col"><span>${rIdx + 1}</span>${langs.length > 1 ? `<button type="button" class="sheet-row-del-btn" data-del-row="${rIdx}" title="${escapeHtml(t('sheetDeleteRowTitle'))}">🗑</button>` : ''}</td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="code" value="${escapeHtml(lang.code)}" /></td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="label" value="${escapeHtml(lang.label)}" /></td>
         <td><input class="sheet-cell-input" data-lang-row="${rIdx}" data-field="defaultOn" value="${lang.defaultOn ? 'TRUE' : 'FALSE'}" /></td>
@@ -4089,6 +4241,12 @@ function renderSheetModal() {
         }
       });
     });
+    sheetGridTable.querySelectorAll('.sheet-row-del-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteSheetRowAt(Number(btn.dataset.delRow));
+      });
+    });
     sheetGridTable.querySelectorAll('tbody tr[data-row-idx]').forEach((tr) => {
       tr.addEventListener('dblclick', () => insertSheetRowAt(Number(tr.dataset.rowIdx) + 1));
     });
@@ -4096,20 +4254,34 @@ function renderSheetModal() {
     return;
   }
 
-  // 分類分頁表格
+  // 分類表格
   const groupRings = state.sheetDraft.rings.filter((r) => (r.group || '核心維度') === state.activeSheetTab);
   const langCodes = (state.sheetDraft.languages || []).map((l) => l.code);
   const maxRows = Math.max(1, ...groupRings.map((r) => r.items.length));
+  const query = state.sheetSearchQuery.trim().toLowerCase();
+  const showAiColBtn = Boolean(state.aiEnabled && aiKeyInput?.value.trim());
 
   let html = '<thead><tr><th class="row-num-col">#</th>';
-  groupRings.forEach((r) => {
-    html += `<th>${escapeHtml(r.name)}</th>`;
+  groupRings.forEach((r, colIdx) => {
+    const colMatches = query && String(r.name || '').toLowerCase().includes(query);
+    const aiColBtnHtml = showAiColBtn
+      ? `<button type="button" class="sheet-col-ai-btn" data-col-ai="${colIdx}" title="${escapeHtml(t('sheetColAiTitle'))}">✨</button>`
+      : '';
+    const delDisabled = state.sheetDraft.rings.length <= 2 ? 'disabled' : '';
+    html += `<th class="${colMatches ? 'is-search-match' : ''}">
+      <div class="sheet-col-head">
+        <input class="sheet-col-name-input" data-col-idx="${colIdx}" value="${escapeHtml(r.name)}" />
+        <div class="sheet-col-actions">
+          ${aiColBtnHtml}
+          <button type="button" class="sheet-col-del-btn" data-col-del="${colIdx}" title="${escapeHtml(t('sheetDeleteColTitle'))}" ${delDisabled}>×</button>
+        </div>
+      </div>
+    </th>`;
   });
   html += '</tr></thead><tbody>';
 
   for (let rowIdx = 0; rowIdx < maxRows; rowIdx += 1) {
-    html += `<tr data-row-idx="${rowIdx}"><td class="row-num-col">${rowIdx + 1}</td>`;
-    groupRings.forEach((r, colIdx) => {
+    const rowCells = groupRings.map((r) => {
       const item = r.items[rowIdx];
       let cellVal = item
         ? langCodes.map((c) => item.texts?.[c] || '').filter(Boolean).join(' / ')
@@ -4117,6 +4289,16 @@ function renderSheetModal() {
       if (item?.imageUrl) {
         cellVal = cellVal ? `${cellVal} / IMG:${item.imageUrl}` : `IMG:${item.imageUrl}`;
       }
+      return cellVal;
+    });
+    if (query) {
+      const anyCellHit = rowCells.some((val) => val.toLowerCase().includes(query));
+      const anyColHit = groupRings.some((r, idx) => String(r.name || '').toLowerCase().includes(query) && rowCells[idx]);
+      if (!anyCellHit && !anyColHit) continue;
+    }
+
+    html += `<tr data-row-idx="${rowIdx}"><td class="row-num-col"><span>${rowIdx + 1}</span><button type="button" class="sheet-row-del-btn" data-del-row="${rowIdx}" title="${escapeHtml(t('sheetDeleteRowTitle'))}">🗑</button></td>`;
+    rowCells.forEach((cellVal, colIdx) => {
       html += `<td><input class="sheet-cell-input" data-col="${colIdx}" data-row="${rowIdx}" value="${escapeHtml(cellVal)}" /></td>`;
     });
     html += '</tr>';
@@ -4124,6 +4306,61 @@ function renderSheetModal() {
   html += `<tr class="sheet-add-ghost-row"><td colspan="${groupRings.length + 1}">${escapeHtml(t('sheetDblClickHint'))}</td></tr>`;
   html += '</tbody>';
   sheetGridTable.innerHTML = html;
+
+  sheetGridTable.querySelectorAll('.sheet-col-name-input').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      const targetRing = groupRings[Number(inp.dataset.colIdx)];
+      if (!targetRing) return;
+      const val = inp.value.trim() || targetRing.name;
+      targetRing.name = val;
+      targetRing.shortName = val;
+    });
+  });
+
+  sheetGridTable.querySelectorAll('.sheet-col-del-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.sheetDraft.rings.length <= 2) return;
+      const targetRing = groupRings[Number(btn.dataset.colDel)];
+      if (!targetRing) return;
+      state.sheetDraft.rings = state.sheetDraft.rings.filter((r) => r !== targetRing);
+      renderSheetModal();
+    });
+  });
+
+  sheetGridTable.querySelectorAll('.sheet-col-ai-btn').forEach((btn) => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const targetRing = groupRings[Number(btn.dataset.colAi)];
+      const apiKey = aiKeyInput?.value.trim() || '';
+      if (!targetRing || !apiKey) return;
+      btn.disabled = true;
+      sheetModalFeedback.textContent = t('aiGenerating');
+      try {
+        const newItems = await expandCategoryWithAI({
+          apiKey,
+          categoryName: targetRing.name,
+          existingItems: targetRing.items || [],
+          languages: state.sheetDraft.languages,
+          prompt: aiPromptInput?.value.trim() || '',
+          count: 5,
+        });
+        targetRing.items.push(...newItems);
+        sheetModalFeedback.textContent = t('aiSuccess', { count: newItems.length, cat: targetRing.name });
+        renderSheetModal();
+      } catch (err) {
+        sheetModalFeedback.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
+  });
+
+  sheetGridTable.querySelectorAll('.sheet-row-del-btn').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteSheetRowAt(Number(btn.dataset.delRow));
+    });
+  });
 
   sheetGridTable.querySelectorAll('.sheet-cell-input').forEach((inp) => {
     inp.addEventListener('input', () => {
@@ -4171,6 +4408,16 @@ sheetModal.addEventListener('click', (e) => {
   if (e.target === sheetModal) closeSheetModal();
 });
 
+if (sheetSearchInput) {
+  sheetSearchInput.addEventListener('input', () => {
+    state.sheetSearchQuery = sheetSearchInput.value;
+    renderSheetModal();
+  });
+}
+if (btnSheetAddCol) {
+  btnSheetAddCol.addEventListener('click', addSheetColumn);
+}
+
 btnSheetAddRow.addEventListener('click', () => insertSheetRowAt(null, 0));
 
 btnSheetApply.addEventListener('click', () => {
@@ -4198,6 +4445,351 @@ btnSheetExportXlsx.addEventListener('click', async () => {
     sheetModalFeedback.textContent = err.message;
   }
 });
+
+// =============================
+// 軌道搜尋、使用教學彈窗與匯入分類勾選器
+// =============================
+if (orbitSearchInput) {
+  orbitSearchInput.addEventListener('input', () => {
+    state.orbitSearchQuery = orbitSearchInput.value;
+    applyCategoryGroupFilter();
+  });
+}
+
+function renderGuideModal() {
+  if (!guideModalBody) return;
+  guideTabButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.guideTab === state.activeGuideTab));
+  const keyMap = { quick: 'guideQuickHtml', format: 'guideFormatHtml', ai: 'guideAiHtml' };
+  guideModalBody.innerHTML = t(keyMap[state.activeGuideTab] || 'guideQuickHtml');
+}
+
+function openGuideModal(tab = 'quick') {
+  state.activeGuideTab = tab;
+  renderGuideModal();
+  guideModal?.classList.remove('is-hidden');
+}
+
+function closeGuideModal() {
+  guideModal?.classList.add('is-hidden');
+}
+
+if (btnStartGuide) btnStartGuide.addEventListener('click', () => openGuideModal('quick'));
+if (btnWorkspaceGuide) btnWorkspaceGuide.addEventListener('click', () => openGuideModal('quick'));
+if (btnCloseGuideModal) btnCloseGuideModal.addEventListener('click', closeGuideModal);
+if (btnGuideOk) btnGuideOk.addEventListener('click', closeGuideModal);
+if (guideModal) {
+  guideModal.addEventListener('click', (e) => {
+    if (e.target === guideModal) closeGuideModal();
+  });
+}
+guideTabButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.activeGuideTab = btn.dataset.guideTab || 'quick';
+    renderGuideModal();
+  });
+});
+
+function setPickerMode(mode) {
+  if (!state.pickerContext) return;
+  state.pickerContext.mode = mode === 'merge' ? 'merge' : 'replace';
+  if (pickerModeReplaceBtn) pickerModeReplaceBtn.classList.toggle('is-active', state.pickerContext.mode === 'replace');
+  if (pickerModeMergeBtn) pickerModeMergeBtn.classList.toggle('is-active', state.pickerContext.mode === 'merge');
+}
+
+function renderImportPickerList() {
+  if (!pickerListEl || !state.pickerContext) return;
+  const ctx = state.pickerContext;
+  const q = (pickerSearchInput?.value || '').trim().toLowerCase();
+  const uiLang = getUiLang();
+  const langCodes = (ctx.wordBank.languages || []).map((l) => l.code);
+
+  const visibleRings = ctx.wordBank.rings.filter((r) => {
+    if (!q) return true;
+    return String(r.name || '').toLowerCase().includes(q) || getLocalizedRingLabel(r, uiLang).toLowerCase().includes(q);
+  });
+
+  pickerListEl.innerHTML = '';
+  visibleRings.forEach((r) => {
+    const checked = ctx.selectedIds.has(r.id);
+    const previewWords = (r.items || [])
+      .slice(0, 3)
+      .map((it) => formatItemByLangs(it, langCodes.slice(0, 1), ' · '))
+      .join('、');
+    const row = document.createElement('label');
+    row.className = `picker-row ${checked ? 'is-checked' : ''}`;
+    row.innerHTML = `
+      <input type="checkbox" ${checked ? 'checked' : ''} data-ring-id="${escapeHtml(r.id)}" />
+      <span class="picker-dot" style="background:${escapeHtml(r.color || '#a59aca')}"></span>
+      <span class="picker-main">
+        <span class="picker-title">${escapeHtml(getLocalizedRingLabel(r, uiLang))}</span>
+        <span class="picker-preview">${escapeHtml(previewWords)}</span>
+      </span>
+      <span class="picker-count">${escapeHtml(t('pickerWordCount', { count: r.items?.length || 0 }))}</span>
+    `;
+    const cb = row.querySelector('input[type="checkbox"]');
+    cb.addEventListener('change', () => {
+      if (cb.checked) ctx.selectedIds.add(r.id);
+      else ctx.selectedIds.delete(r.id);
+      row.classList.toggle('is-checked', cb.checked);
+      if (pickerFeedbackEl) pickerFeedbackEl.textContent = '';
+    });
+    pickerListEl.appendChild(row);
+  });
+}
+
+function openImportPicker(wordBank, { fromStart = false } = {}) {
+  state.pickerContext = {
+    wordBank,
+    fromStart,
+    mode: fromStart || !state.wordBank ? 'replace' : state.importMode,
+    selectedIds: new Set(wordBank.rings.map((r) => r.id)),
+  };
+  if (pickerSourceName) pickerSourceName.textContent = wordBank.meta?.name || 'Word Bank';
+  if (pickerSearchInput) pickerSearchInput.value = '';
+  if (pickerFeedbackEl) pickerFeedbackEl.textContent = '';
+  if (pickerModeRow) pickerModeRow.classList.toggle('is-hidden', fromStart || !state.wordBank);
+  setPickerMode(state.pickerContext.mode);
+  renderImportPickerList();
+  importPickerModal?.classList.remove('is-hidden');
+}
+
+function closeImportPicker() {
+  state.pickerContext = null;
+  importPickerModal?.classList.add('is-hidden');
+}
+
+if (btnClosePickerModal) btnClosePickerModal.addEventListener('click', closeImportPicker);
+if (btnPickerCancel) btnPickerCancel.addEventListener('click', closeImportPicker);
+if (importPickerModal) {
+  importPickerModal.addEventListener('click', (e) => {
+    if (e.target === importPickerModal) closeImportPicker();
+  });
+}
+if (pickerSearchInput) pickerSearchInput.addEventListener('input', renderImportPickerList);
+if (pickerModeReplaceBtn) pickerModeReplaceBtn.addEventListener('click', () => setPickerMode('replace'));
+if (pickerModeMergeBtn) pickerModeMergeBtn.addEventListener('click', () => setPickerMode('merge'));
+
+if (btnPickerSelectAll) {
+  btnPickerSelectAll.addEventListener('click', () => {
+    if (!state.pickerContext) return;
+    state.pickerContext.wordBank.rings.forEach((r) => state.pickerContext.selectedIds.add(r.id));
+    renderImportPickerList();
+  });
+}
+if (btnPickerClearAll) {
+  btnPickerClearAll.addEventListener('click', () => {
+    if (!state.pickerContext) return;
+    state.pickerContext.selectedIds.clear();
+    renderImportPickerList();
+  });
+}
+
+if (btnPickerConfirm) {
+  btnPickerConfirm.addEventListener('click', () => {
+    if (!state.pickerContext) return;
+    const ctx = state.pickerContext;
+    const pickedRings = ctx.wordBank.rings.filter((r) => ctx.selectedIds.has(r.id));
+    const minRequired = ctx.mode === 'merge' ? 1 : 2;
+    if (pickedRings.length < minRequired) {
+      if (pickerFeedbackEl) {
+        pickerFeedbackEl.textContent = t(ctx.mode === 'merge' ? 'pickerMinErrMerge' : 'pickerMinErrReplace');
+      }
+      return;
+    }
+
+    const filteredBank = validateWordBank(
+      { ...ctx.wordBank, rings: pickedRings },
+      { minRings: minRequired }
+    );
+
+    if (ctx.fromStart) {
+      closeImportPicker();
+      enterWorkspace(filteredBank, null);
+      return;
+    }
+
+    if (ctx.mode === 'merge' && state.wordBank) {
+      const res = mergeWordBanks(state.wordBank, filteredBank);
+      applyWordBank(res.wordBank, loadWorkspaceSession());
+      if (csvFeedback) csvFeedback.textContent = t('mergeSuccessMsg', { rings: res.addedRings, items: res.addedItems });
+    } else {
+      applyWordBank(filteredBank, null);
+      if (csvFeedback) csvFeedback.textContent = `${filteredBank.meta.name} (${filteredBank.rings.length})`;
+    }
+    persistSessionSnapshot();
+    closeImportPicker();
+    if (ioModal) ioModal.classList.add('is-hidden');
+  });
+}
+
+// =============================
+// 3D 軌道雙擊快速新增詞彙（＋ 情境 AI 補詞）
+// =============================
+const orbitRaycaster = new THREE.Raycaster();
+const orbitPointerNdc = new THREE.Vector2();
+let hoveredHitboxRingId = null;
+
+function setOrbitPointerFromEvent(event) {
+  const rect = canvas.getBoundingClientRect();
+  orbitPointerNdc.x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+  orbitPointerNdc.y = -((event.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+}
+
+function hitTestOrbitRing(event) {
+  if (!state.inWorkspace || state.structureMode === 'free' || !state.rings.length) return null;
+  setOrbitPointerFromEvent(event);
+  orbitRaycaster.setFromCamera(orbitPointerNdc, camera);
+  const hitboxes = state.rings.filter((r) => r.enabled && r.hitboxMesh).map((r) => r.hitboxMesh);
+  if (hitboxes.length === 0) return null;
+  const hits = orbitRaycaster.intersectObjects(hitboxes, false);
+  if (hits.length === 0) return null;
+  const ringId = hits[0].object?.userData?.ringId;
+  return findRingById(ringId) || null;
+}
+
+canvas.addEventListener('pointermove', (event) => {
+  const hitRing = hitTestOrbitRing(event);
+  const nextId = hitRing ? hitRing.config.id : null;
+  if (nextId !== hoveredHitboxRingId) {
+    hoveredHitboxRingId = nextId;
+    state.rings.forEach((r) => {
+      if (r.trackMesh?.material) {
+        r.trackMesh.material.emissiveIntensity = r.config.id === nextId ? 0.98 : 0.45;
+      }
+    });
+    canvas.style.cursor = nextId ? 'pointer' : '';
+  }
+});
+
+canvas.addEventListener('dblclick', (event) => {
+  const hitRing = hitTestOrbitRing(event);
+  if (!hitRing) return;
+  event.preventDefault();
+  openOrbitQuickAdd(hitRing, event.clientX, event.clientY);
+});
+
+function openOrbitQuickAdd(ringObj, clientX = window.innerWidth / 2, clientY = window.innerHeight / 2) {
+  if (!orbitQuickAddEl || !ringObj) return;
+  state.quickAddRingId = ringObj.config.id;
+  const uiLang = getUiLang();
+  if (quickAddDot) {
+    quickAddDot.style.background = ringObj.config.color;
+    quickAddDot.style.boxShadow = `0 0 8px ${ringObj.config.color}`;
+  }
+  if (quickAddRingName) {
+    quickAddRingName.textContent = getLocalizedRingLabel(ringObj.config, uiLang);
+  }
+  if (quickAddInput) quickAddInput.value = '';
+  if (quickAddFeedback) quickAddFeedback.textContent = '';
+
+  const showAi = Boolean(state.aiEnabled && aiKeyInput?.value.trim());
+  if (btnQuickAddAi) btnQuickAddAi.classList.toggle('is-hidden', !showAi);
+
+  orbitQuickAddEl.classList.remove('is-hidden');
+  const popW = Math.min(310, window.innerWidth - 24);
+  const popH = 152;
+  const left = Math.max(12, Math.min(clientX - popW * 0.25, window.innerWidth - popW - 12));
+  const top = Math.max(12, Math.min(clientY, window.innerHeight - popH - 12));
+  orbitQuickAddEl.style.left = `${Math.round(left)}px`;
+  orbitQuickAddEl.style.top = `${Math.round(top)}px`;
+  requestAnimationFrame(() => quickAddInput?.focus());
+}
+
+function closeOrbitQuickAdd() {
+  state.quickAddRingId = null;
+  orbitQuickAddEl?.classList.add('is-hidden');
+}
+
+function submitOrbitQuickAdd() {
+  const ringObj = findRingById(state.quickAddRingId);
+  const rawVal = (quickAddInput?.value || '').trim();
+  if (!ringObj || !rawVal || !state.wordBank) return;
+
+  const langCodes = (state.wordBank.languages || []).map((l) => l.code);
+  const rawParts = rawVal.split(/\s*[\/|｜]\s*/).map((p) => p.trim()).filter(Boolean);
+  let imageUrl = '';
+  const wordParts = [];
+  rawParts.forEach((p) => {
+    if (/^IMG\s*:/i.test(p)) imageUrl = p.replace(/^IMG\s*:\s*/i, '').trim();
+    else wordParts.push(p);
+  });
+  if (wordParts.length === 0) return;
+
+  const texts = {};
+  langCodes.forEach((code, idx) => {
+    texts[code] = wordParts[idx] || wordParts[0];
+  });
+  const palette = state.wordBank.nipponPalette || [];
+  const nippon = palette[ringObj.config.items.length % Math.max(1, palette.length)] || {
+    name: '藤紫',
+    romaji: 'Fujimurasaki',
+    hex: '#A59ACA',
+  };
+  const newItem = {
+    id: `qa-${Date.now()}-${ringObj.config.items.length}`,
+    texts,
+    nippon,
+  };
+  if (imageUrl) newItem.imageUrl = imageUrl;
+
+  ringObj.config.items.push(newItem);
+  populateRingNodes(ringObj, ringObj.baseRadius, true);
+  rebuildActiveRingLayout();
+  detectAlignedNodes(true);
+  persistSessionSnapshot();
+
+  if (quickAddInput) quickAddInput.value = '';
+  if (quickAddFeedback) {
+    quickAddFeedback.textContent = t('quickAddAddedMsg', { word: wordParts[0] });
+  }
+  quickAddInput?.focus();
+}
+
+if (btnQuickAddClose) btnQuickAddClose.addEventListener('click', closeOrbitQuickAdd);
+if (btnQuickAddSubmit) btnQuickAddSubmit.addEventListener('click', submitOrbitQuickAdd);
+if (quickAddInput) {
+  quickAddInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitOrbitQuickAdd();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      closeOrbitQuickAdd();
+    }
+  });
+}
+
+if (btnQuickAddAi) {
+  btnQuickAddAi.addEventListener('click', async () => {
+    const ringObj = findRingById(state.quickAddRingId);
+    const apiKey = aiKeyInput?.value.trim() || '';
+    if (!ringObj || !apiKey || !state.wordBank) return;
+    btnQuickAddAi.disabled = true;
+    if (quickAddFeedback) quickAddFeedback.textContent = t('aiGenerating');
+    try {
+      const newItems = await expandCategoryWithAI({
+        apiKey,
+        categoryName: ringObj.config.name,
+        existingItems: ringObj.config.items || [],
+        languages: state.wordBank.languages,
+        prompt: aiPromptInput?.value.trim() || '',
+        count: 5,
+      });
+      ringObj.config.items.push(...newItems);
+      populateRingNodes(ringObj, ringObj.baseRadius, true);
+      rebuildActiveRingLayout();
+      detectAlignedNodes(true);
+      persistSessionSnapshot();
+      if (quickAddFeedback) {
+        quickAddFeedback.textContent = t('quickAddAiAddedMsg', { count: newItems.length });
+      }
+    } catch (err) {
+      if (quickAddFeedback) quickAddFeedback.textContent = err.message;
+    } finally {
+      btnQuickAddAi.disabled = false;
+    }
+  });
+}
 
 // =============================
 // 啟動初始化（顯示開始畫面 + 讀取既有收藏與存檔）

@@ -17,12 +17,13 @@ from email.parser import BytesParser
 from email.policy import default as email_default_policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from backend.ai_service import expand_words_with_gemini
 from backend.xlsx_service import (
     build_csv_bytes,
     build_xlsx_bytes,
+    filter_wordbank_preset,
     load_default_wordbank_file,
     normalize_google_sheet_candidates,
     parse_csv_bytes,
@@ -85,7 +86,7 @@ class StdlibIdeaOrbitHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/health":
-            self._send_json(200, {"status": "ok", "version": "0.10.0", "runtime": "stdlib-fallback"})
+            self._send_json(200, {"status": "ok", "version": "0.15.0", "runtime": "stdlib-fallback"})
             return
 
         if path == "/api/auth/status":
@@ -100,24 +101,30 @@ class StdlibIdeaOrbitHandler(BaseHTTPRequestHandler):
             return
 
         if path == "/api/wordbank/template.xlsx":
-            wb = load_default_wordbank_file(DEFAULT_WORDS_PATH)
+            qs = parse_qs(parsed.query)
+            raw_p = (qs.get("preset", ["zh"])[0] or "zh").lower()
+            safe_preset = "ja" if raw_p == "jp" else (raw_p if raw_p in {"zh", "ja", "en", "multi"} else "zh")
+            wb = filter_wordbank_preset(load_default_wordbank_file(DEFAULT_WORDS_PATH), safe_preset)
             xlsx_bytes = build_xlsx_bytes(wb)
             self._send_bytes(
                 200,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 xlsx_bytes,
-                {"Content-Disposition": 'attachment; filename="idea-orbit-template.xlsx"'},
+                {"Content-Disposition": f'attachment; filename="idea-orbit-template-{safe_preset}.xlsx"'},
             )
             return
 
         if path == "/api/wordbank/template.csv":
-            wb = load_default_wordbank_file(DEFAULT_WORDS_PATH)
+            qs = parse_qs(parsed.query)
+            raw_p = (qs.get("preset", ["zh"])[0] or "zh").lower()
+            safe_preset = "ja" if raw_p == "jp" else (raw_p if raw_p in {"zh", "ja", "en", "multi"} else "zh")
+            wb = filter_wordbank_preset(load_default_wordbank_file(DEFAULT_WORDS_PATH), safe_preset)
             csv_bytes = build_csv_bytes(wb)
             self._send_bytes(
                 200,
                 "text/csv; charset=utf-8",
                 csv_bytes,
-                {"Content-Disposition": 'attachment; filename="idea-orbit-template.csv"'},
+                {"Content-Disposition": f'attachment; filename="idea-orbit-template-{safe_preset}.csv"'},
             )
             return
 

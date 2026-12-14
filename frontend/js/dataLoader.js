@@ -64,7 +64,7 @@ function normalizeLanguages(rawLangs) {
     out.push({
       code,
       label: String(l?.label || code).trim() || code,
-      defaultOn: l?.defaultOn !== undefined ? Boolean(l.defaultOn) : idx < 2,
+      defaultOn: rawLangs.length === 1 ? true : l?.defaultOn !== undefined ? Boolean(l.defaultOn) : idx < 2,
     });
   });
   if (out.length === 0) return DEFAULT_LANGUAGES.map((l) => ({ ...l }));
@@ -159,9 +159,9 @@ export function formatItemByLangs(item, activeLangCodes, separator = ' · ') {
   return parts.join(separator) || '—';
 }
 
-export function validateWordBank(rawData) {
-  if (!rawData || !Array.isArray(rawData.rings) || rawData.rings.length < 2) {
-    throw new Error('詞庫格式無效：至少必須包含 2 個以上種類欄位。');
+export function validateWordBank(rawData, { minRings = 2 } = {}) {
+  if (!rawData || !Array.isArray(rawData.rings) || rawData.rings.length < minRings) {
+    throw new Error(`詞庫格式無效：至少必須包含 ${minRings} 個以上種類欄位。`);
   }
 
   const languages = normalizeLanguages(rawData.languages);
@@ -222,12 +222,62 @@ export function validateWordBank(rawData) {
   };
 }
 
-export async function loadLocalWords(url = DEFAULT_LOCAL_PATH) {
+export function extractTemplatePreset(fullWordBank, preset = 'zh') {
+  const raw = String(preset || 'zh').trim().toLowerCase();
+  const norm = raw === 'jp' ? 'ja' : ['zh', 'ja', 'en', 'multi'].includes(raw) ? raw : 'zh';
+  const wb = JSON.parse(JSON.stringify(fullWordBank));
+
+  if (norm === 'multi') {
+    (wb.rings || []).forEach((r) => {
+      r.group = 'IdeaOrbit_Words';
+    });
+    wb.meta = { ...(wb.meta || {}), name: '中 / 日 / 英 三語混合範本' };
+    return validateWordBank(wb);
+  }
+
+  const presetMap = {
+    zh: { code: 'ZH', label: '繁體中文', partIdx: 0, group: '詞庫', metaName: '繁體中文範本' },
+    ja: { code: 'JP', label: '日本語', partIdx: 1, group: 'ワード一覧', metaName: '日本語テンプレート' },
+    en: { code: 'EN', label: 'English', partIdx: 2, group: 'Word Bank', metaName: 'English Preset' },
+  };
+  const cfg = presetMap[norm];
+  wb.languages = [{ code: cfg.code, label: cfg.label, defaultOn: true }];
+  wb.meta = { ...(wb.meta || {}), name: cfg.metaName };
+
+  (wb.rings || []).forEach((r) => {
+    const parts = String(r.name || r.shortName || '')
+      .split(/\s*[\/|｜]\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const localName = parts[cfg.partIdx] || parts[0] || r.name;
+    r.name = localName;
+    r.shortName = localName;
+    r.group = cfg.group;
+    r.items = (r.items || []).map((it) => {
+      const texts = it?.texts || {};
+      const val = String(
+        texts[cfg.code] ?? texts[cfg.code.toLowerCase()] ?? Object.values(texts).find((v) => String(v || '').trim()) ?? ''
+      ).trim();
+      return {
+        ...it,
+        texts: { [cfg.code]: val },
+      };
+    });
+  });
+
+  return validateWordBank(wb);
+}
+
+export async function loadLocalWords(url = DEFAULT_LOCAL_PATH, preset = null) {
   const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) {
     throw new Error(`無法載入預設詞庫（HTTP ${response.status}）`);
   }
-  return validateWordBank(await response.json());
+  const rawJson = await response.json();
+  if (preset) {
+    return extractTemplatePreset(rawJson, preset);
+  }
+  return validateWordBank(rawJson);
 }
 
 export async function uploadWordBankFile(file) {
@@ -322,10 +372,7 @@ export async function loadGoogleSheetCSV(csvUrl) {
   throw new Error(backendErrorMsg || '讀取 Google Sheet 失敗，請確認連結與「知道連結的任何人可檢視／發布到網路」權限。');
 }
 
-export async function downloadTemplateXlsx(filename = 'idea-orbit-template.xlsx') {
-  const response = await fetch('/api/wordbank/template.xlsx');
-  if (!response.ok) throw new Error(`下載範本失敗（HTTP ${response.status}）`);
-  const blob = await response.blob();
+function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -334,16 +381,62 @@ export async function downloadTemplateXlsx(filename = 'idea-orbit-template.xlsx'
   URL.revokeObjectURL(url);
 }
 
-export async function downloadTemplateCsv(filename = 'idea-orbit-template.csv') {
-  const response = await fetch('/api/wordbank/template.csv');
-  if (!response.ok) throw new Error(`下載 CSV 範本失敗（HTTP ${response.status}）`);
-  const blob = await response.blob();
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+function buildClientSideCsvText(wordBank) {
+  const langs = (wordBank.languages || []).map((l) => l.code);
+  const isSingle = langs.length <= 1;
+  const rings = wordBank.rings || [];
+  const escapeCsv = (val) => {
+    const s = String(val ?? '');
+    return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  };
+  const lines = [];
+  if (!isSingle) {
+    const langRow = [`#LANG:${langs.join(',')}`, ...new Array(Math.max(0, rings.length - 1)).fill('')];
+    lines.push(langRow.map(escapeCsv).join(','));
+  }
+  lines.push(rings.map((r, i) => escapeCsv(r.name || r.shortName || `Category ${i + 1}`)).join(','));
+  const maxLen = Math.max(0, ...rings.map((r) => (r.items || []).length));
+  for (let rIdx = 0; rIdx < maxLen; rIdx += 1) {
+    const cells = rings.map((r) => {
+      const item = r.items?.[rIdx];
+      if (!item) return '';
+      const texts = item.texts || {};
+      let text = isSingle
+        ? String(texts[langs[0]] ?? Object.values(texts).find((v) => String(v || '').trim()) ?? '').trim()
+        : langs.map((c) => String(texts[c] || '').trim()).filter(Boolean).join(' / ');
+      if (item.imageUrl) {
+        text = text ? `${text} / IMG:${item.imageUrl}` : `IMG:${item.imageUrl}`;
+      }
+      return escapeCsv(text);
+    });
+    lines.push(cells.join(','));
+  }
+  return `\ufeff${lines.join('\r\n')}`;
+}
+
+export async function downloadTemplateXlsx(filename, preset = 'zh') {
+  const safePreset = preset === 'jp' ? 'ja' : ['zh', 'ja', 'en', 'multi'].includes(preset) ? preset : 'zh';
+  const outName = filename || `idea-orbit-template-${safePreset}.xlsx`;
+  const response = await fetch(`/api/wordbank/template.xlsx?preset=${encodeURIComponent(safePreset)}`);
+  if (!response.ok) throw new Error(`下載範本失敗（HTTP ${response.status}）`);
+  triggerBlobDownload(await response.blob(), outName);
+}
+
+export async function downloadTemplateCsv(filename, preset = 'zh') {
+  const safePreset = preset === 'jp' ? 'ja' : ['zh', 'ja', 'en', 'multi'].includes(preset) ? preset : 'zh';
+  const outName = filename || `idea-orbit-template-${safePreset}.csv`;
+  try {
+    const response = await fetch(`/api/wordbank/template.csv?preset=${encodeURIComponent(safePreset)}`);
+    if (response.ok) {
+      triggerBlobDownload(await response.blob(), outName);
+      return;
+    }
+  } catch {
+    // Fallback for static hosting without backend API
+  }
+  const wb = await loadLocalWords(DEFAULT_LOCAL_PATH, safePreset);
+  const csvText = buildClientSideCsvText(wb);
+  triggerBlobDownload(new Blob([csvText], { type: 'text/csv;charset=utf-8' }), outName);
 }
 
 export async function exportWordBankXlsx(wordBank, filenamePrefix = 'idea-orbit-wordbank') {
@@ -501,7 +594,7 @@ export function deleteSavedProject(id) {
 
 export function mergeWordBanks(baseWordBank, incomingWordBank) {
   const base = JSON.parse(JSON.stringify(baseWordBank || {}));
-  const incoming = validateWordBank(incomingWordBank);
+  const incoming = validateWordBank(incomingWordBank, { minRings: 1 });
 
   const langMap = new Map();
   normalizeLanguages(base.languages).forEach((l) => langMap.set(l.code, { ...l }));
