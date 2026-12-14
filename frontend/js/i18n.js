@@ -59,6 +59,8 @@ export const MESSAGES = {
     stageHintOrbit: '左鍵拖曳旋轉 · 滾輪縮放 · 點擊字卡快速聚焦',
     stageHintFree: '移動滑鼠即拉出最近關聯 · 點擊單字卡可鎖定焦點 ◎',
 
+    projSettingMode: '展示模式',
+    projSettingAnim: '動態運轉動畫',
     projSettingCallout: '顯示浮動清單',
     projSettingCompact: '精簡清單（隱藏種類名）',
 
@@ -77,6 +79,8 @@ export const MESSAGES = {
 
     pauseDrift: '⏸ 暫停',
     resumeDrift: '▶ 繼續',
+    playAnim: '▶ 播放動畫',
+    pauseAnim: '⏸ 暫停動畫',
     resetView: '重設視角',
     projectorBtn: '⛶ 投影',
     projectorBtnTitle: '切換全螢幕投影器模式（ESC 退出）',
@@ -233,6 +237,8 @@ export const MESSAGES = {
     stageHintOrbit: 'Drag to orbit · Scroll to zoom · Click a chip to focus',
     stageHintFree: 'Hover to draw nearest links · Click a word chip to lock focus ◎',
 
+    projSettingMode: 'View Mode',
+    projSettingAnim: 'Kinetic Animation',
     projSettingCallout: 'Show Floating List',
     projSettingCompact: 'Compact (Hide Category)',
 
@@ -251,6 +257,8 @@ export const MESSAGES = {
 
     pauseDrift: '⏸ Pause',
     resumeDrift: '▶ Resume',
+    playAnim: '▶ Play',
+    pauseAnim: '⏸ Pause',
     resetView: 'Reset View',
     projectorBtn: '⛶ Projector',
     projectorBtnTitle: 'Toggle Fullscreen Projector Mode (ESC to exit)',
@@ -407,6 +415,8 @@ export const MESSAGES = {
     stageHintOrbit: 'ドラッグで回転 · スクロールで拡大縮小 · チップクリックで注目',
     stageHintFree: 'ホバーで近接語を接続 · クリックでフォーカス固定 ◎',
 
+    projSettingMode: '表示モード',
+    projSettingAnim: '自動アニメーション',
     projSettingCallout: 'リスト表示',
     projSettingCompact: 'コンパクト（カテゴリ非表示）',
 
@@ -425,6 +435,8 @@ export const MESSAGES = {
 
     pauseDrift: '⏸ 一時停止',
     resumeDrift: '▶ 再開',
+    playAnim: '▶ 再生',
+    pauseAnim: '⏸ 停止',
     resetView: '視点リセット',
     projectorBtn: '⛶ 投影',
     projectorBtnTitle: '全画面プロジェクターモード切替（ESCで終了）',

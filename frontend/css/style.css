@@ -2274,6 +2274,9 @@ select option {
   position: absolute;
   min-width: 176px;
   max-width: 238px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  pointer-events: auto;
   padding: 7px 10px;
   border-radius: 9px;
   background: rgba(9, 14, 30, 0.56);
@@ -2314,9 +2317,21 @@ select option {
 .projector-settings-popover {
   bottom: calc(100% + 8px);
   right: 0;
-  min-width: 190px;
-  padding: 9px 11px;
+  min-width: 228px;
+  padding: 10px 12px;
   gap: 7px;
+}
+
+.projector-launch-btn {
+  border-color: rgba(165, 154, 202, 0.45);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.projector-launch-btn.is-active {
+  background: rgba(165, 154, 202, 0.28);
+  border-color: #c4b5fd;
+  color: #ffffff;
 }
 
 .projector-gear-btn {

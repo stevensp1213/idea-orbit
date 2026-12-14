@@ -1,6 +1,19 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.12.0` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.13.0` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.13.0] — 2026-12-14 (Universal 3-Mode Projector & Kinetic Orbit Animation for 3D / Flat / Free)
+
+### Architecture & New Features
+- **3 Core Modes + Universal Fullscreen Projector Mode**:
+  - Consolidated `.mode-segmented` down to the 3 core structural modes (**`3D Orbit`**, **`Flat Orbit`**, **`Free Drift`**) and separated **`⛶ Projector`** into its own launch pill beside them so users can launch Projector Mode directly from **any** of the 3 modes without forcing a mode reset.
+  - Added **View Mode selector (`#proj-mode-select`)** and **Kinetic Animation toggle (`#toggle-proj-anim`)** inside the Projector Mode `⚙` settings popover to switch smoothly across all 3 modes or pause/resume motion while remaining in fullscreen projection.
+- **Kinetic Orbit Animation & Callouts Across All 3 Modes**:
+  - Extended `animate()` so unlocked rings in **`3D Orbit`** and **`Flat Orbit`** rotate smoothly with gentle alternating angular velocities when workspace Play Animation or Projector Mode animation is active, continuously updating `+Z` alignments, beams, Nippon Colors, and combo cards.
+  - Made `#free-drift-controls` (Play/Pause button + `0.0x–2.5x` speed slider) available across all 3 modes (`▶ Play / ⏸ Pause` for `3d` / `flat`, `⏸ Pause / ▶ Resume` for `free`).
+  - Upgraded `renderProjectorCallouts()` and `computeNearestClusterFor()` so `3D Orbit`, `Flat Orbit`, and both `Free Drift` link modes draw a clean single SVG callout polyline and scrollable checklist card supporting all 6–8 enabled elements (removing the previous 5-item cap).
 
 ---
 

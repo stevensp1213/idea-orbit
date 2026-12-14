@@ -134,6 +134,8 @@ const btnProjectorSettings = document.getElementById('btn-projector-settings');
 const projectorSettingsPopover = document.getElementById('projector-settings-popover');
 const toggleProjCallout = document.getElementById('toggle-proj-callout');
 const toggleProjCompact = document.getElementById('toggle-proj-compact');
+const projModeSelect = document.getElementById('proj-mode-select');
+const toggleProjAnim = document.getElementById('toggle-proj-anim');
 const projBgSelect = document.getElementById('proj-bg-select');
 const projBgmSelect = document.getElementById('proj-bgm-select');
 const btnSaveProject = document.getElementById('btn-save-project');
@@ -253,6 +255,8 @@ const state = {
   freeDriftTime: 0,
   freeDriftSpeed: 1, // 0.5 | 1 | 2
   freeDriftPaused: false,
+  orbitAnimPlaying: false,
+  projAnimate: true,
   freeLinkMode: 'cross', // 'cross' (跨類連線) | 'self' (同類接龍)
   hoveredFreeNode: null,
   lockedFreeNode: null,
@@ -1320,11 +1324,12 @@ function rebuildActiveRingLayout() {
     state.axisLabelEl.style.display = isFree ? 'none' : 'block';
   }
   freeModeBar.classList.toggle('is-hidden', !isFree);
-  freeDriftControlsEl.classList.toggle('is-hidden', !isFree);
+  freeDriftControlsEl.classList.remove('is-hidden');
   btnShuffleOrder.classList.toggle('is-hidden', isFree);
   orbitSlidersEl.classList.toggle('is-hidden', isFree);
   orbitsEyebrowEl.textContent = isFree ? t('freeEyebrow') : t('orbitsEyebrow');
   btnSpinLabel.textContent = isFree ? t('spinFreeBtn') : t('spinBtn');
+  syncMotionControlUI();
 
   updateAlignmentGuideLength(maxRadius);
   activeRingsBadge.textContent = t('ringsCountUnit', {
@@ -1750,7 +1755,7 @@ function computeNearestClusterFor(anchorRef, isLockedByUser = false) {
     });
 
     candidates.sort((a, b) => a.dist - b.dist);
-    candidates.slice(0, 4).forEach((cand) => {
+    candidates.slice(0, Math.max(4, enabled.length - 1)).forEach((cand) => {
       neighborLinks.push({ from: anchorWorld, to: cand.pos, color: cand.ring.config.color });
       selections.push({
         ringId: cand.ring.config.id,
@@ -2478,23 +2483,40 @@ function renderProjectorCallouts() {
     projectorCallouts.innerHTML = '';
     return;
   }
-  const anchorRef = getActiveFreeAnchor();
-  if (!anchorRef) {
-    projectorSvg.innerHTML = '';
-    projectorCallouts.innerHTML = '';
-    return;
-  }
-  const isUserLocked = Boolean(
-    state.lockedFreeNode &&
-    state.lockedFreeNode.ringId === anchorRef.ringId &&
-    state.lockedFreeNode.nodeIndex === anchorRef.nodeIndex
-  );
-  const cluster = computeNearestClusterFor(anchorRef, isUserLocked);
-  if (!cluster || cluster.selections.length === 0) return;
 
-  const anchorSel = cluster.selections[0];
-  const anchorRing = findRingById(anchorSel.ringId);
-  const anchorNode = anchorRing?.nodes[anchorSel.nodeIndex];
+  let cluster = null;
+  let anchorNode = null;
+  let anchorSel = null;
+
+  if (state.structureMode === 'free') {
+    const anchorRef = getActiveFreeAnchor();
+    if (!anchorRef) {
+      projectorSvg.innerHTML = '';
+      projectorCallouts.innerHTML = '';
+      return;
+    }
+    const isUserLocked = Boolean(
+      state.lockedFreeNode &&
+      state.lockedFreeNode.ringId === anchorRef.ringId &&
+      state.lockedFreeNode.nodeIndex === anchorRef.nodeIndex
+    );
+    cluster = computeNearestClusterFor(anchorRef, isUserLocked);
+    if (!cluster || cluster.selections.length === 0) return;
+    anchorSel = cluster.selections[0];
+    const anchorRing = findRingById(anchorSel.ringId);
+    anchorNode = anchorRing?.nodes[anchorSel.nodeIndex];
+  } else {
+    cluster = getOrbitLiveCombos()[0];
+    if (!cluster || cluster.selections.length === 0) {
+      projectorSvg.innerHTML = '';
+      projectorCallouts.innerHTML = '';
+      return;
+    }
+    anchorSel = cluster.selections[0];
+    const anchorRing = findRingById(anchorSel.ringId);
+    anchorNode = anchorRing?.nodes[anchorSel.nodeIndex];
+  }
+
   if (!anchorNode) return;
 
   anchorNode.mesh.getWorldPosition(_worldPosTmp);
@@ -2523,7 +2545,7 @@ function renderProjectorCallouts() {
     `<polyline points="${scr.x.toFixed(1)},${scr.y.toFixed(1)} ${elbowX.toFixed(1)},${endY.toFixed(1)} ${endX.toFixed(1)},${endY.toFixed(1)}" fill="none" stroke="${escapeHtml(lineColor)}" stroke-width="2" stroke-opacity="0.92" />`;
 
   const itemsHtml = cluster.selections
-    .slice(0, 5)
+    .slice(0, 8)
     .map((sel, idx) => {
       const ringRef = sel.ringId ? findRingById(sel.ringId)?.config : null;
       const catName = getLocalizedRingLabel(ringRef || sel.ringName, uiLang);
@@ -2652,6 +2674,8 @@ function applySystemUiLanguage(lang) {
   if (toggleAiEnabled) toggleAiEnabled.textContent = state.aiEnabled ? t('onLabel') : t('offLabel');
   if (toggleProjCallout) toggleProjCallout.textContent = state.projShowCallout ? t('onLabel') : t('offLabel');
   if (toggleProjCompact) toggleProjCompact.textContent = state.projCompact ? t('onLabel') : t('offLabel');
+  if (toggleProjAnim) toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
+  syncMotionControlUI();
   setStructureMode(state.structureMode, false);
   setBgMode(state.bgMode);
   setBgmMode(state.bgmMode);
@@ -2842,12 +2866,14 @@ btnGoHome.addEventListener('click', showStartScreen);
 function setStructureMode(mode, moveCamera = true) {
   state.structureMode = mode;
   structModeButtons.forEach((btn) => {
-    if (btn.id === 'btn-projector-mode') {
-      btn.classList.toggle('is-active', Boolean(state.projectorMode));
-    } else {
-      btn.classList.toggle('is-active', btn.dataset.mode === mode && !state.projectorMode);
-    }
+    btn.classList.toggle('is-active', btn.dataset.mode === mode);
   });
+  if (btnProjectorMode) {
+    btnProjectorMode.classList.toggle('is-active', Boolean(state.projectorMode));
+  }
+  if (projModeSelect) {
+    projModeSelect.value = mode;
+  }
 
   if (mode === 'free') {
     stageTitleEl.textContent = t('stageTitleFree');
@@ -2872,18 +2898,40 @@ structModeButtons.forEach((btn) => {
   btn.addEventListener('click', () => setStructureMode(btn.dataset.mode, true));
 });
 
+function syncMotionControlUI() {
+  if (!btnPauseDrift) return;
+  if (state.structureMode === 'free') {
+    btnPauseDrift.classList.toggle('is-active', state.freeDriftPaused);
+    btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
+  } else {
+    btnPauseDrift.classList.toggle('is-active', state.orbitAnimPlaying);
+    btnPauseDrift.textContent = state.orbitAnimPlaying ? t('pauseAnim') : t('playAnim');
+  }
+}
+
 btnPauseDrift.addEventListener('click', () => {
-  state.freeDriftPaused = !state.freeDriftPaused;
-  if (!state.freeDriftPaused && state.freeDriftSpeed === 0) {
-    state.freeDriftSpeed = 1.0;
-    if (freeSpeedSlider) freeSpeedSlider.value = '1.0';
-    if (freeSpeedValue) {
-      freeSpeedValue.textContent = '1.0x';
-      freeSpeedValue.classList.add('is-detent');
+  if (state.structureMode === 'free') {
+    state.freeDriftPaused = !state.freeDriftPaused;
+    if (!state.freeDriftPaused && state.freeDriftSpeed === 0) {
+      state.freeDriftSpeed = 1.0;
+      if (freeSpeedSlider) freeSpeedSlider.value = '1.0';
+      if (freeSpeedValue) {
+        freeSpeedValue.textContent = '1.0x';
+        freeSpeedValue.classList.add('is-detent');
+      }
+    }
+  } else {
+    state.orbitAnimPlaying = !state.orbitAnimPlaying;
+    if (state.orbitAnimPlaying && state.freeDriftSpeed === 0) {
+      state.freeDriftSpeed = 1.0;
+      if (freeSpeedSlider) freeSpeedSlider.value = '1.0';
+      if (freeSpeedValue) {
+        freeSpeedValue.textContent = '1.0x';
+        freeSpeedValue.classList.add('is-detent');
+      }
     }
   }
-  btnPauseDrift.classList.toggle('is-active', state.freeDriftPaused);
-  btnPauseDrift.textContent = state.freeDriftPaused ? t('resumeDrift') : t('pauseDrift');
+  syncMotionControlUI();
 });
 
 if (freeSpeedSlider) {
@@ -2900,14 +2948,12 @@ if (freeSpeedSlider) {
       freeSpeedValue.classList.toggle('is-detent', hitDetent);
     }
     if (speed === 0) {
-      state.freeDriftPaused = true;
-      btnPauseDrift.classList.add('is-active');
-      btnPauseDrift.textContent = t('resumeDrift');
-    } else if (state.freeDriftPaused) {
+      if (state.structureMode === 'free') state.freeDriftPaused = true;
+      else state.orbitAnimPlaying = false;
+    } else if (state.structureMode === 'free' && state.freeDriftPaused) {
       state.freeDriftPaused = false;
-      btnPauseDrift.classList.remove('is-active');
-      btnPauseDrift.textContent = t('pauseDrift');
     }
+    syncMotionControlUI();
   });
 }
 
@@ -3035,11 +3081,18 @@ function enterProjectorMode() {
     projectorOverlay.classList.remove('is-hidden');
     projectorOverlay.setAttribute('aria-hidden', 'false');
   }
-  if (state.structureMode !== 'free') {
-    setStructureMode('free', true);
-  } else {
-    setStructureMode('free', false);
+  if (btnProjectorMode) {
+    btnProjectorMode.classList.add('is-active');
   }
+  if (projModeSelect) {
+    projModeSelect.value = state.structureMode;
+  }
+  if (toggleProjAnim) {
+    toggleProjAnim.classList.toggle('is-on', state.projAnimate);
+    toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
+    toggleProjAnim.setAttribute('aria-pressed', String(state.projAnimate));
+  }
+  setStructureMode(state.structureMode, false);
   try {
     document.documentElement.requestFullscreen?.().catch(() => {});
   } catch {
@@ -3051,10 +3104,13 @@ function enterProjectorMode() {
   });
 }
 
-function exitProjectorMode(restoreMode = true) {
+function exitProjectorMode() {
   if (!state.projectorMode) return;
   state.projectorMode = false;
   document.body.classList.remove('is-projector-mode');
+  if (btnProjectorMode) {
+    btnProjectorMode.classList.remove('is-active');
+  }
   if (projectorOverlay) {
     projectorOverlay.classList.add('is-hidden');
     projectorOverlay.setAttribute('aria-hidden', 'true');
@@ -3068,23 +3124,35 @@ function exitProjectorMode(restoreMode = true) {
       // ignore
     }
   }
-  if (restoreMode && state.preProjectorStructureMode && state.preProjectorStructureMode !== state.structureMode) {
-    setStructureMode(state.preProjectorStructureMode, true);
-  } else {
-    setStructureMode(state.structureMode, false);
-  }
+  setStructureMode(state.structureMode, false);
   requestAnimationFrame(resizeRenderer);
 }
 
 if (btnProjectorMode) {
   btnProjectorMode.addEventListener('click', () => {
-    if (state.projectorMode) exitProjectorMode(true);
+    if (state.projectorMode) exitProjectorMode();
     else enterProjectorMode();
   });
 }
 
 if (btnExitProjector) {
-  btnExitProjector.addEventListener('click', () => exitProjectorMode(true));
+  btnExitProjector.addEventListener('click', () => exitProjectorMode());
+}
+
+if (projModeSelect) {
+  projModeSelect.addEventListener('change', () => {
+    setStructureMode(projModeSelect.value, true);
+    renderProjectorCallouts();
+  });
+}
+
+if (toggleProjAnim) {
+  toggleProjAnim.addEventListener('click', () => {
+    state.projAnimate = !state.projAnimate;
+    toggleProjAnim.classList.toggle('is-on', state.projAnimate);
+    toggleProjAnim.textContent = state.projAnimate ? t('onLabel') : t('offLabel');
+    toggleProjAnim.setAttribute('aria-pressed', String(state.projAnimate));
+  });
 }
 
 if (btnProjectorSettings && projectorSettingsPopover) {
@@ -3656,12 +3724,13 @@ function animate(now) {
   updateSakuraBackground(delta, elapsed);
 
   const isFree = state.structureMode === 'free';
-  if (isFree && !state.freeDriftPaused) {
+  const freePlaying = state.projectorMode ? state.projAnimate : !state.freeDriftPaused;
+  if (isFree && freePlaying) {
     state.freeDriftTime += delta * state.freeDriftSpeed;
   }
 
   let anyRingAnimating = false;
-  state.rings.forEach((ring) => {
+  state.rings.forEach((ring, rIdx) => {
     if (!ring.enabled) return;
 
     ring.tiltGroup.rotation.z +=
@@ -3677,6 +3746,16 @@ function animate(now) {
       if (tNorm >= 1) {
         ring.spinGroup.rotation.y = ring.animation.endAngle;
         ring.animation = null;
+        syncSliderForRing(ring);
+      }
+    } else if (!isFree && !ring.locked) {
+      const shouldAutoOrbit = state.projectorMode
+        ? state.projAnimate && state.freeDriftSpeed > 0
+        : state.orbitAnimPlaying && state.freeDriftSpeed > 0;
+      if (shouldAutoOrbit) {
+        const dir = rIdx % 2 === 0 ? 1 : -1;
+        const baseSpeed = 0.08 + (rIdx % 4) * 0.032;
+        ring.spinGroup.rotation.y += delta * dir * baseSpeed * state.freeDriftSpeed;
         syncSliderForRing(ring);
       }
     }

@@ -192,6 +192,18 @@
         <div class="projector-controls-cluster">
           <div id="projector-settings-popover" class="bg-popover projector-settings-popover is-hidden">
             <div class="setting-row">
+              <span class="setting-label" data-i18n="projSettingMode">展示模式</span>
+              <select id="proj-mode-select" class="setting-select">
+                <option value="3d" data-i18n="mode3d">❖ 立體星軌</option>
+                <option value="flat" data-i18n="modeFlat">◎ 平面同心軌</option>
+                <option value="free" data-i18n="modeFree">✧ 自由浮游</option>
+              </select>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label" data-i18n="projSettingAnim">動態運轉動畫</span>
+              <button id="toggle-proj-anim" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
+            </div>
+            <div class="setting-row">
               <span class="setting-label" data-i18n="projSettingCallout">顯示浮動清單</span>
               <button id="toggle-proj-callout" class="switch-pill is-on" type="button" aria-pressed="true" data-i18n="onLabel">開</button>
             </div>
@@ -457,7 +469,7 @@
                 </div>
                 <div class="setting-row setting-version-row">
                   <span class="setting-label" data-i18n="settingVersion">版本資訊</span>
-                  <span class="version-pill">Idea Orbit v0.12.0</span>
+                  <span class="version-pill">Idea Orbit v0.13.0</span>
                 </div>
               </div>
             </div>
@@ -534,8 +546,9 @@
             <button type="button" class="struct-mode-btn is-active" data-mode="3d" data-i18n="mode3d">❖ 立體星軌</button>
             <button type="button" class="struct-mode-btn" data-mode="flat" data-i18n="modeFlat">◎ 平面同心軌</button>
             <button type="button" class="struct-mode-btn" data-mode="free" data-i18n="modeFree">✧ 自由浮游</button>
-            <button id="btn-projector-mode" class="struct-mode-btn" type="button" data-i18n="projectorBtn" data-i18n-title="projectorBtnTitle">⛶ 投影</button>
           </div>
+
+          <button id="btn-projector-mode" class="ghost-btn projector-launch-btn" type="button" data-i18n="projectorBtn" data-i18n-title="projectorBtnTitle">⛶ 投影</button>
 
           <span class="dock-divider" aria-hidden="true"></span>
 
