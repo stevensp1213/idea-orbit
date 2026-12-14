@@ -1099,6 +1099,8 @@ body {
 .mode-segmented,
 /* Merged Free drift pause + continuous speed slider bar */
 .free-drift-controls {
+  pointer-events: auto;
+  touch-action: manipulation;
   display: inline-flex;
   align-items: center;
   gap: 8px;

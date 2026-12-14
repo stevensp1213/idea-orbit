@@ -1,6 +1,17 @@
 # Development Log (DEVLOG) — DEV-04 Idea Orbit (3D Word-Chain & Micro-Module Ideation Galaxy)
 
-This English changelog tracks every release from `v0.1.0` through `v0.13.1` for international collaborators, portfolio visitors, and GitHub publication.
+This English changelog tracks every release from `v0.1.0` through `v0.13.2` for international collaborators, portfolio visitors, and GitHub publication.
+
+---
+
+## [v0.13.2] — 2026-12-14 (Fix Normal-Mode Control Bar `pointer-events` Pass-Through & Full E2E Browser QA)
+
+### Fixes & Verification
+- **Fixed Unclickable Workspace Play/Speed Bar**:
+  - Added `pointer-events: auto; touch-action: manipulation;` to `.free-drift-controls` in `frontend/css/style.css` so clicks and drags are no longer swallowed by `.stage-hud-bottom` (`pointer-events: none`) into `#orbit-canvas`.
+- **Full Browser E2E QA Passed (`1440×900`, 0 Console Errors)**:
+  - Verified live orbit animation via `#btn-pause-drift` (`0° → 48°`) and speed slider drag (`2.0x`) in `3D Orbit` and `Flat Orbit`.
+  - Verified Universal Projector Mode displays all **8 enabled elements** across `3d`, `flat`, and `free` modes and syncs speed settings (`1.8x`) back to workspace cleanly.
 
 ---
 
